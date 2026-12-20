@@ -1,0 +1,91 @@
+\chapter{PROOF OF THE SUBSTITUTE LEMMA}
+\label{app:proofs}
+
+\begin{lemma}[A retained substitute exists]
+\label{lem:substitute_updated}
+For every $r\in R_i\setminus\Kstar_i$ and every $b\in\Theta$, there is
+$u\in\Kstar_i\cup\{\mathbf0_i\}$ with $S_u\subseteq S_r$ and
+$c_u(b)+q(S_r\setminus S_u)\le c_r(b)$.
+\end{lemma}
+\begin{proof}
+Fix $r$ and $b$. Among all routes with bundles contained in $S_r$ and
+the idle option, minimize
+$\Phi(\rho)=c_\rho(b)+q(S_r\setminus S_\rho)$. Break ties by the fewest
+served orders. If the selected option is idle, it satisfies the claim.
+Otherwise let its bundle be $T$, and let $M_T$ be all minimum-cost
+routes with this same bundle.
+
+Every substitute of a route in $M_T$ outside $M_T$ is strictly more
+expensive after completing $T$ with FD. A proper-subset substitute tied
+at the minimum would contradict the choice of the smallest bundle; a
+same-bundle substitute tied at the minimum belongs to $M_T$.
+
+Distinct routes in $M_T$ have distinct coefficient pairs and equal cost
+at $b$, so their slopes are distinct. If $b<\uth$, select the route in
+$M_T$ of smallest slope and move the report slightly to the right;
+otherwise select the largest slope and move slightly to the left. It
+then beats all other routes in $M_T$ strictly. The finitely many other
+strict inequalities remain strict by continuity. The selected route
+therefore belongs to $\Kstar_i$. At the original report it minimizes
+$\Phi$, and the route $r$ itself is an available option, giving the
+required inequality.
+\end{proof}
+
+\chapter{THE LOCAL MINIMALITY ARGUMENT}
+\label{app:minimality}
+The following argument explains the scope of the frontier converse. A
+local rule sees only $L_i=(O,q,B,\Theta,R_i)$ and must make the same
+decision whenever that view is unchanged. Safety is evaluated over an
+abstract class of finite route pools with nonnegative coefficients,
+bundle cap $B$, and no duplicate bundle--coefficient pairs. The helper
+routes below are abstract alternatives, not a claim about physical
+route realizability.
+
+Suppose $R_i$ is downward closed in the sense that for every route
+$r'$ and every $T\subseteq S_{r'}$, it contains a route or idle option
+serving exactly $T$ with no larger pair of coefficients. Also suppose
+that a route and a strict-superset route never have the same pair.
+Take $r\in\Kstar_i$, put $S=S_r$, and choose a positive-length
+subinterval of $\Theta$ on which $\mu_r$ is strictly positive. Such an
+interval exists by continuity, including when the initial positive
+margin is at an endpoint.
+
+For a competing route $r'$ with $S_{r'}\subseteq S$, the frontier margin
+directly bounds
+$c_{r'}(b)+q(S\setminus S_{r'})-c_r(b)$ away from zero. If $r'$ misses
+an order of $S$ but also contains an order outside $S$, downward closure
+provides a no-more-expensive route on $S\cap S_{r'}$, reducing the
+comparison to a local substitute. If $S\subsetneq S_{r'}$, downward
+closure gives a route on $S$ with no larger coefficients. It is either
+$r$, or a same-bundle substitute of $r$; in either case
+$c_{r'}(b)-c_r(b)$ is nonnegative throughout the interval. The
+no-free-extra-orders assumption makes this affine difference nonzero,
+so it is strictly positive except possibly at one report. There are
+only finitely many routes. Choosing a report $b^*$ outside those
+exceptional points yields a common $\gamma>0$ such that
+\[
+c_{r'}(b^*)+q(S\setminus S_{r'})
+\ge c_r(b^*)+\gamma
+\quad\text{for every }r'\in R_i\cup\{\mathbf0_i\},\ r'\ne r.
+\]
+
+Choose $0<\varepsilon\le\gamma/(2B)$. For each order $x\notin S$,
+add an abstract helper driver with one route serving only $x$ at
+coefficient pair $(\varepsilon,0)$. Driver $i$'s local view is
+unchanged. Let $e_x=\min\{\varepsilon,q_x\}$. When driver $i$ receives
+$r'$, the cheapest completion costs
+\[
+F(r')=c_{r'}(b^*)+q(S\setminus S_{r'})
+       +\sum_{x\notin S\cup S_{r'}}e_x .
+\]
+The helpers save at most $B\varepsilon$ for the at most $B$ orders
+outside $S$ that $r'$ may serve. Thus, for every $r'\ne r$,
+\[
+F(r')-F(r)\ge\gamma-B\varepsilon\ge\gamma/2>0.
+\]
+Every optimum in this constructed instance assigns $r$ to driver $i$,
+and deleting $r$ increases the optimal value by at least $\gamma/2$.
+A local rule deleting $r$ from the unchanged local view therefore
+cannot be safe on the stated abstract class. Combined with the safety
+proof in Chapter~\ref{ch:solution}, this establishes the local
+minimality claim under its assumptions.

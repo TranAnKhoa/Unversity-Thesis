@@ -1,0 +1,53 @@
+% Subset test on four orders: the infeasible pair {2,3} blocks {1,2,3} and {2,3,4}.
+\begin{tikzpicture}[
+  font=\small, x=22mm, y=21mm,
+  bd/.style={rounded corners=2mm, draw=black!75, fill=blue!8, minimum width=15mm, minimum height=6.5mm},
+  bad/.style={bd, draw=red!70!black, fill=red!10},
+  skip/.style={bd, draw=black!40, fill=white, text=black!45, dashed},
+  ln/.style={draw=black!40},
+  lnb/.style={draw=red!65!black, dashed, line width=0.8pt},
+  off/.style={draw=black!20, dashed}
+]
+\node[bd] (n1) at (0.5,0) {$\{1\}$};
+\node[bd] (n2) at (1.8,0) {$\{2\}$};
+\node[bd] (n3) at (3.2,0) {$\{3\}$};
+\node[bd] (n4) at (4.5,0) {$\{4\}$};
+\node[bd] (n12) at (0,-1) {$\{1,2\}$};
+\node[bd] (n13) at (1,-1) {$\{1,3\}$};
+\node[bd] (n14) at (2,-1) {$\{1,4\}$};
+\node[bad] (n23) at (3,-1) {$\{2,3\}$};
+\node[bd] (n24) at (4,-1) {$\{2,4\}$};
+\node[bd] (n34) at (5,-1) {$\{3,4\}$};
+\node[skip] (n123) at (0.5,-2) {$\{1,2,3\}$};
+\node[bd] (n124) at (1.8,-2) {$\{1,2,4\}$};
+\node[bd] (n134) at (3.2,-2) {$\{1,3,4\}$};
+\node[skip] (n234) at (4.5,-2) {$\{2,3,4\}$};
+\draw[off] (n12.south)--(n123.north);
+\draw[off] (n13.south)--(n123.north);
+\draw[off] (n24.south)--(n234.north);
+\draw[off] (n34.south)--(n234.north);
+\draw[ln] (n1.south)--(n12.north);
+\draw[ln] (n2.south)--(n12.north);
+\draw[ln] (n1.south)--(n13.north);
+\draw[ln] (n3.south)--(n13.north);
+\draw[ln] (n1.south)--(n14.north);
+\draw[ln] (n4.south)--(n14.north);
+\draw[ln] (n2.south)--(n23.north);
+\draw[ln] (n3.south)--(n23.north);
+\draw[ln] (n2.south)--(n24.north);
+\draw[ln] (n4.south)--(n24.north);
+\draw[ln] (n3.south)--(n34.north);
+\draw[ln] (n4.south)--(n34.north);
+\draw[ln] (n12.south)--(n124.north);
+\draw[ln] (n14.south)--(n124.north);
+\draw[ln] (n24.south)--(n124.north);
+\draw[ln] (n13.south)--(n134.north);
+\draw[ln] (n14.south)--(n134.north);
+\draw[ln] (n34.south)--(n134.north);
+\draw[lnb] (n23.south)--(n123.north);
+\draw[lnb] (n23.south)--(n234.north);
+\node[anchor=east, font=\footnotesize] at (-0.45,0) {size 1};
+\node[anchor=east, font=\footnotesize] at (-0.45,-1) {size 2};
+\node[anchor=east, font=\footnotesize] at (-0.45,-2) {size 3};
+\node[font=\footnotesize, text=red!70!black] at (2.5,-2.55) {$\{2,3\}$ has no feasible route, so $\{1,2,3\}$ and $\{2,3,4\}$ are never started};
+\end{tikzpicture}

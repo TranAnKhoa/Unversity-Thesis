@@ -1,0 +1,95 @@
+% Figure 4.8, Example ex:p2. Coordinates use x=(a-0.38)/0.30,
+% y=(b-18)/7, and z=mu in USD. The interior vertices come from
+% intersecting the active affine terms or setting an active term to zero.
+\begin{tikzpicture}[
+  font=\footnotesize,
+  panel title/.style={font=\small\bfseries},
+  axes/.style={draw=black!60, line width=.45pt},
+  ridge/.style={draw=black!55, line width=.5pt},
+  zero/.style={draw=marginTeal, line width=1.1pt},
+  slice/.style={draw=marginWine, line width=1.05pt, dash pattern=on 3pt off 2pt},
+  optimum/.style={fill=black!85, draw=white, line width=.7pt}]
+\definecolor{marginBlue}{HTML}{C8DDEB}
+\definecolor{marginGold}{HTML}{F3D79D}
+\definecolor{marginLilac}{HTML}{DDD3EA}
+\definecolor{marginTeal}{HTML}{00695E}
+\definecolor{marginWine}{HTML}{972844}
+
+\node[panel title] at (3.25,2.05) {(a) Margin surface};
+\begin{scope}[x={(4.9cm,.9cm)}, y={(1.8cm,-1.6cm)}, z={(0cm,.7cm)}]
+  \coordinate (p) at (.750177,.441489,.933511);
+  \coordinate (de) at (.454645,0,.796721);
+  \coordinate (db) at (.677778,1,-.5);
+  \coordinate (eb) at (1,.303492,.870222);
+
+  \draw[black!33, densely dashed] (0,0,0) -- (1,0,0) -- (1,1,0)
+    -- (0,1,0) -- cycle;
+  \draw[axes] (0,0,1.2) -- (0,0,-3) -- (0,1,-3) -- (1,1,-3);
+  \foreach \z in {-3,-2,-1,0,1} {
+    \draw[axes] (0,0,\z) -- ++(-3pt,0pt)
+      node[left,inner sep=2pt] {$\z$};
+  }
+  \node[anchor=south west,inner sep=0pt] at (-.16,0,1.46) {$\mu_{r_c}$ (USD)};
+  \foreach \x/\value in {0/0.38,.5/0.53,1/0.68} {
+    \draw[axes] (\x,1,-3) -- ++(0pt,-3pt)
+      node[below,inner sep=2pt,xshift=2pt] {$\value$};
+  }
+  \foreach \y/\value in {0/18,.5/21.5,1/25} {
+    \draw[axes] (0,\y,-3) -- ++(-3pt,-1pt)
+      node[below left,inner sep=2pt,xshift=-5pt,yshift=-2pt] {$\value$};
+  }
+
+  \filldraw[fill=marginGold,ridge] (de) -- (1,0,.764) -- (eb) -- (p) -- cycle;
+  \filldraw[fill=marginBlue,ridge] (0,0,-.84) -- (de) -- (p) -- (db)
+    -- (0,1,-2.94) -- cycle;
+  \filldraw[fill=marginLilac,ridge] (p) -- (eb) -- (1,1,-1.08) -- (db) -- cycle;
+  \draw[zero] (.233333,0,0) -- (.703030,.805195,0) -- (1,.614286,0);
+  \draw[slice] (.233333,0,0) -- (.233333,1,-2.1);
+
+  \filldraw[optimum] (p) circle[radius=2.5pt];
+  \draw[black!65,thin] ([yshift=3pt]p) -- ++(-.28cm,.58cm)
+    node[above,inner sep=2pt] {$\max\,\mu_{r_c}=0.93$ USD};
+\end{scope}
+\node at (.36,-4.53) {$b$ (USD/h)};
+\node at (4.25,-4.53) {$a$ (USD/km)};
+
+\node[panel title] at (10.80,2.05) {(b) View from above};
+\begin{scope}[shift={(8.16cm,-3.63cm)},x=5.28cm,y=4.98cm]
+  \coordinate (top) at (.750177,.441489);
+  \coordinate (de) at (.454645,0);
+  \coordinate (db) at (.677778,1);
+  \coordinate (eb) at (1,.303492);
+
+  \fill[marginBlue] (0,0) -- (de) -- (top) -- (db) -- (0,1) -- cycle;
+  \fill[marginGold] (de) -- (1,0) -- (eb) -- (top) -- cycle;
+  \fill[marginLilac] (top) -- (eb) -- (1,1) -- (db) -- cycle;
+  \foreach \y in {.285714,.571429,.857143}
+    \draw[white,opacity=.68,thin] (0,\y) -- (1,\y);
+  \draw[ridge] (de) -- (top) -- (db) (top) -- (eb);
+  \draw[zero] (.233333,0) -- (.703030,.805195) -- (1,.614286);
+  \draw[slice] (.233333,0) -- (.233333,1);
+  \draw[axes] (0,0) rectangle (1,1);
+
+  \foreach \x/\value in {0/0.38,.233333/0.45,.5/0.53,.733333/0.60,1/0.68} {
+    \draw[axes] (\x,0) -- ++(0pt,-3pt)
+      node[below,inner sep=2pt] {$\value$};
+  }
+  \foreach \y/\value in {0/18,.285714/20,.571429/22,.857143/24,1/25} {
+    \draw[axes] (0,\y) -- ++(-3pt,0pt)
+      node[left,inner sep=2pt] {$\value$};
+  }
+  \node[below] at (.5,-.13) {$a$ (USD/km)};
+  \node[rotate=90,anchor=south] at (-.105,.5) {$b$ (USD/h)};
+
+  \node at (.44,.785) {$r_d$};
+  \node at (.83,.14) {$r_e$};
+  \node at (.85,.84) {$r_b+\mathrm{FD}$};
+  \node[text=marginTeal] at (.455,.17) {$\mu_{r_c}>0$};
+  \filldraw[optimum] (top) circle[radius=2.5pt];
+\end{scope}
+
+\draw[zero] (2.39,-5.20) -- +(6mm,0) node[right,text=black] {$\mu_{r_c}=0$};
+\draw[slice] (4.84,-5.20) -- +(6mm,0) node[right,text=black] {Part I: $a=\kappa=0.45$};
+\filldraw[optimum] (9.56,-5.20) circle[radius=2.5pt]
+  node[right,xshift=2pt,text=black] {LP optimum};
+\end{tikzpicture}

@@ -1,0 +1,24 @@
+\begin{tikzpicture}[font=\small]
+\begin{axis}[
+  width=0.56\linewidth, height=10cm, view={40}{22}, z buffer=sort,
+  xmin=0.3, xmax=0.76, ymin=15, ymax=28, zmin=-5, zmax=1.5,
+  xlabel={$a$ (USD/km)}, ylabel={$b$ (USD/h)}, zlabel={$\mu_{r_c}(a,b)$ (USD)},
+  xlabel style={sloped}, ylabel style={sloped},
+  xtick={0.3,0.45,0.6,0.75}, ytick={16,20,24,28}, ztick={-4,-2,0},
+  xticklabel style={font=\scriptsize, /pgf/number format/fixed, /pgf/number format/precision=2},
+  yticklabel style={font=\scriptsize}, zticklabel style={font=\scriptsize},
+  label style={font=\small}, grid=major, grid style={black!8},
+  title={M5: wider domain, the rectangle $\Theta^2$ outlined}, title style={font=\small, yshift=-2mm},
+  colormap={bl}{color(0cm)=(blue!6!white); color(6.2cm)=(blue!80!black)}, point meta min=-5, point meta max=1.2]
+  \addplot3[surf, shader=faceted, faceted color=white, line width=0.1pt, samples=28, samples y=28, domain=0.30:0.76, y domain=15:28, point meta=z]
+    {min(12*x-0.3*y, -0.2*x+0.05*y, 13-6*x-0.4*y, 45-10*x-0.6*y, 58-22*x-1.2*y)};
+  \addplot3[thick, black!70] coordinates {(0.4303,15,0.664) (0.6051,21.09,0.9335) (0.5667,28,-1.6)};
+  \addplot3[thick, black!70] coordinates {(0.6051,21.09,0.9335) (0.76,19.09,0.80)};
+  \addplot3[very thick, black, domain=0.38:0.68, samples=30, samples y=0] ({x},{18},{min(12*x-5.4, -0.2*x+0.9, 13-6*x-7.2, 45-10*x-10.8, 58-22*x-21.6)});
+  \addplot3[very thick, black, domain=0.38:0.68, samples=30, samples y=0] ({x},{25},{min(12*x-7.5, -0.2*x+1.25, 13-6*x-10, 45-10*x-15, 58-22*x-30)});
+  \addplot3[very thick, black, domain=18:25, samples=30, samples y=0] ({0.38},{x},{min(12*0.38-0.3*x, -0.2*0.38+0.05*x, 13-6*0.38-0.4*x, 45-10*0.38-0.6*x, 58-22*0.38-1.2*x)});
+  \addplot3[very thick, black, domain=18:25, samples=30, samples y=0] ({0.68},{x},{min(12*0.68-0.3*x, -0.2*0.68+0.05*x, 13-6*0.68-0.4*x, 45-10*0.68-0.6*x, 58-22*0.68-1.2*x)});
+  \addplot3[only marks, mark=*, mark size=2.4pt, black] coordinates {(0.6051,21.09,0.9335)};
+  \node[font=\footnotesize, anchor=south] at (axis cs:0.6051,21.09,1.05) {max $0.93$};
+\end{axis}
+\end{tikzpicture}

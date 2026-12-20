@@ -1,0 +1,25 @@
+PASS  interval frontier (envelope) == 2D LP frontier with a = kappa, hi in {25,40,60}, 90 drivers  bad=0
+PASS  theta_hat: closed form == literal envelope breakpoints over full D(r) (80 drivers)  bad=0
+PASS  K*([18,inf)) == K*([18, theta_hat]) == K*([18, 1e7]) (80 drivers)  sat=0 inf=0
+PASS  |K*| nondecreasing in the cap; FD-loss threshold: nothing kept above it and theta_hat <= it  mono=0 fd=0
+PASS  in-loop menu frontier == literal definition over full R (lex and strict; 3 menus; 240 drivers, 387 tie bundles seen)  {'lex': 0, 'strict': 0}
+PASS  K*(Theta_fin) subset of K^lex; K^lex has <= |Theta| routes per bundle; K*(Theta_fin) subset of K*([18,25])  sub=0 cap=0 iv=0
+PASS  ex:p3-finite  Theta={18,25}: K*(Theta) is empty
+PASS  ex:p3-finite  Theta={18,25}: K^lex = {r1, r2} (omega = r1, r2, r3)  {frozenset({'o'}): [(4.0, 1.0), (11.2, 0.6)]}
+PASS  ex:p3-finite  [18,25]: K* = {r2}  {frozenset({'o'}): [(11.2, 0.6)]}
+PASS  ex:p3-finite  mu_r2(21.5) > 0  mu=0.7000
+PASS  ex:p3-finite  Theta={18}, {r1,r2}: K^lex is {r1} or {r2} depending on omega, never both
+PASS  ex:twin  K* = {rb, rc}, ra deleted  {frozenset({'o2'}): [(8.0, 0.8)], frozenset({'o2', 'o1'}): [(11.0, 1.2)]}
+PASS  ex:twin  substitutes of rc at b=18: 61.8 / 37.4 / 60, c_rc(18) = 32.6
+PASS  ex:twin  I0 switch point b = 30 and I1 values 22.9 / 32.6
+PASS  ex:twin  menu test on {18,25} keeps rb and rc  {frozenset({'o2'}): [(8.0, 0.8)], frozenset({'o2', 'o1'}): [(11.0, 1.2)]}
+PASS  ex:p2  LP values r_a..r_e = -2.36, 24.52, 0.93351, 2.94, -0.764  a=-2.36000 b=24.52000 c=0.93351 d=2.94000 e=-0.76400
+PASS  ex:p2  LP(r_c) attained at (0.60505, 21.0904)  (0.60505, 21.0904)
+PASS  ex:p2  K*^2 = {r_b, r_c, r_d}  ['b', 'c', 'd']
+PASS  ex:p2  slice a = 0.45: K* = {r_b, r_d}  ['b', 'd']
+PASS  ex:p2  slice inside K*^2 (Prop. p2-slices)
+PASS  ex:p2  hull prefilter rejects r_e only, rho interval [26.47, 65.79]  [1, 0]
+PASS  twin routes (identical cost; ex:twin itself is not in the repository): strict keeps none, K^lex keeps exactly one
+PASS  interval frontier [18,25] reproduces the saved Table-4 K* (8 real drivers)  bad=0
+PASS  real drivers: K*([18, theta_hat]) == K*([18, inf)) (4 drivers)  bad=0
+24 passed, 0 failed

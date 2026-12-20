@@ -1,0 +1,71 @@
+% Table P2-1: pool size by setting (B = 3), thousands of routes; mean and sample SD over inputs
+\begin{tabular}{llrrrrr}\toprule
+$(m,n)$ & $a$ & $|R|$ & $|K^{*1}|$ & $|K^{*2}|$ & $|K^{*2}\setminus K^{*1}|$ & Hull-rejected (\%) \\\midrule
+(20,40) & 0.9 & 25.92\kern.45pt\(\pm\)\kern.45pt14.14 & 1.21\kern.45pt\(\pm\)\kern.45pt0.97 & 1.35\kern.45pt\(\pm\)\kern.45pt1.09 & 0.144\kern.45pt\(\pm\)\kern.45pt0.132 & 30.8\kern.45pt\(\pm\)\kern.45pt10.1 \\
+(40,40) & 0.9 & 44.02\kern.45pt\(\pm\)\kern.45pt21.37 & 2.15\kern.45pt\(\pm\)\kern.45pt1.15 & 2.42\kern.45pt\(\pm\)\kern.45pt1.30 & 0.267\kern.45pt\(\pm\)\kern.45pt0.159 & 32.7\kern.45pt\(\pm\)\kern.45pt4.1 \\
+(40,40) & 0.7 & 53.67\kern.45pt\(\pm\)\kern.45pt25.32 & 0.79\kern.45pt\(\pm\)\kern.45pt0.35 & 0.95\kern.45pt\(\pm\)\kern.45pt0.41 & 0.157\kern.45pt\(\pm\)\kern.45pt0.071 & 36.6\kern.45pt\(\pm\)\kern.45pt2.1 \\
+(40,40) & 0.5 & 61.46\kern.45pt\(\pm\)\kern.45pt25.85 & 0.34\kern.45pt\(\pm\)\kern.45pt0.11 & 0.45\kern.45pt\(\pm\)\kern.45pt0.15 & 0.117\kern.45pt\(\pm\)\kern.45pt0.040 & 39.3\kern.45pt\(\pm\)\kern.45pt2.4 \\
+(40,80) & 0.9 & 364.35\kern.45pt\(\pm\)\kern.45pt154.79 & 12.54\kern.45pt\(\pm\)\kern.45pt6.28 & 14.32\kern.45pt\(\pm\)\kern.45pt7.14 & 1.784\kern.45pt\(\pm\)\kern.45pt0.933 & 33.8\kern.45pt\(\pm\)\kern.45pt4.0 \\
+(80,80) & 0.9 & 672.79\kern.45pt\(\pm\)\kern.45pt188.14 & 19.34\kern.45pt\(\pm\)\kern.45pt6.96 & 22.51\kern.45pt\(\pm\)\kern.45pt8.09 & 3.171\kern.45pt\(\pm\)\kern.45pt1.233 & 33.4\kern.45pt\(\pm\)\kern.45pt3.6 \\
+(80,160) & 0.9 & 5070.77\kern.45pt\(\pm\)\kern.45pt1736.42 & 136.91\kern.45pt\(\pm\)\kern.45pt40.10 & 160.48\kern.45pt\(\pm\)\kern.45pt46.86 & 23.572\kern.45pt\(\pm\)\kern.45pt7.278 & 32.8\kern.45pt\(\pm\)\kern.45pt3.2 \\
+\bottomrule\end{tabular}
+
+% Table P2-2: cost of the two-dimensional test (one core, sum over the drivers of an input)
+\begin{tabular}{llrrrr}\toprule
+$(m,n)$ & $a$ & LP solved ($10^3$) & Time LP only (s) & Time hull + LP (s) & Corner / edge / interior (\%) \\\midrule
+(20,40) & 0.9 & 17.3\kern.45pt\(\pm\)\kern.45pt9.2 & 39.6\kern.45pt\(\pm\)\kern.45pt24.3 & 27.5\kern.45pt\(\pm\)\kern.45pt15.2 & 90.5 / 9.3 / 0.1 \\
+(40,40) & 0.9 & 29.4\kern.45pt\(\pm\)\kern.45pt14.3 & 81.8\kern.45pt\(\pm\)\kern.45pt46.1 & 58.5\kern.45pt\(\pm\)\kern.45pt32.9 & 90.3 / 9.5 / 0.1 \\
+(40,40) & 0.7 & 33.9\kern.45pt\(\pm\)\kern.45pt15.5 & 78.5\kern.45pt\(\pm\)\kern.45pt37.3 & 53.9\kern.45pt\(\pm\)\kern.45pt24.1 & 92.5 / 7.4 / 0.1 \\
+(40,40) & 0.5 & 37.2\kern.45pt\(\pm\)\kern.45pt15.3 & 144.2\kern.45pt\(\pm\)\kern.45pt59.6 & 92.0\kern.45pt\(\pm\)\kern.45pt36.9 & 93.5 / 6.5 / 0.0 \\
+(40,80) & 0.9 & 240.5\kern.45pt\(\pm\)\kern.45pt102.2 & 682.7\kern.45pt\(\pm\)\kern.45pt474.6 & 485.3\kern.45pt\(\pm\)\kern.45pt336.9 & 88.9 / 10.9 / 0.1 \\
+(80,80) & 0.9 & 446.8\kern.45pt\(\pm\)\kern.45pt118.4 & 2116.3\kern.45pt\(\pm\)\kern.45pt899.1 & 1420.5\kern.45pt\(\pm\)\kern.45pt659.6 & 88.3 / 11.6 / 0.1 \\
+(80,160) & 0.9 & 3397.7\kern.45pt\(\pm\)\kern.45pt1148.0 & 7648.5\kern.45pt\(\pm\)\kern.45pt2314.4 & 5072.8\kern.45pt\(\pm\)\kern.45pt1606.8 & 88.5 / 11.4 / 0.1 \\
+\bottomrule\end{tabular}
+
+% Table P2-3: safety audit with two-dimensional reports; the reference is R for (20,40) and (40,40), K*2 for (40,80) and (80,80)
+\begin{tabular}{lrrrrrr}\toprule
+$(m,n)$ & Profiles & Max $|\Delta V|$ ($K^{*2}$ vs ref) & Max $|\Delta p|$ & Profiles with $V(K^{*1})>V$ & Mean cost increase (\%) & Profiles using $K^{*2}\setminus K^{*1}$ \\\midrule
+(20,40) & 300 & 0.0e+00 & 0.0e+00 & 0 & -- & 0 \\
+(40,40) & 300 & 0.0e+00 & 0.0e+00 & 0 & -- & 0 \\
+(40,80) & 300 & -- & -- & 3 & 0.04 & 3 \\
+(80,80) & 300 & -- & -- & 3 & 0.01 & 3 \\
+\bottomrule\end{tabular}
+
+% Table P2-4: post-bid time (s); ratios are means of per-input ratios; times of one batch only
+\begin{tabular}{lrrrrr}\toprule
+$(m,n)$ & $R$ & $K^{*1}$ & $K^{*2}$ & $R/K^{*2}$ & $K^{*2}/K^{*1}$ \\\midrule
+(20,40) & 60.11\kern.45pt\(\pm\)\kern.45pt38.23 & 3.80\kern.45pt\(\pm\)\kern.45pt2.12 & 4.38\kern.45pt\(\pm\)\kern.45pt2.62 & 13.86\kern.45pt\(\pm\)\kern.45pt6.94 & 1.131\kern.45pt\(\pm\)\kern.45pt0.097 \\
+(40,40) & 119.04\kern.45pt\(\pm\)\kern.45pt70.23 & 9.72\kern.45pt\(\pm\)\kern.45pt5.15 & 11.47\kern.45pt\(\pm\)\kern.45pt6.47 & 10.80\kern.45pt\(\pm\)\kern.45pt5.53 & 1.173\kern.45pt\(\pm\)\kern.45pt0.113 \\
+(40,80) & -- & 127.50\kern.45pt\(\pm\)\kern.45pt99.37 & 145.04\kern.45pt\(\pm\)\kern.45pt110.90 & -- & 1.150\kern.45pt\(\pm\)\kern.45pt0.060 \\
+(80,80) & -- & 218.20\kern.45pt\(\pm\)\kern.45pt101.52 & 255.07\kern.45pt\(\pm\)\kern.45pt111.65 & -- & 1.182\kern.45pt\(\pm\)\kern.45pt0.066 \\
+\bottomrule\end{tabular}
+
+% Table P2-5: overhead = (sum of payments + FD price - optimal cost) / optimal cost; shares are shares of the n orders
+\begin{tabular}{lrrr}\toprule
+$a$ & Optimal cost (USD) & Payment overhead (\%) & GW / OD / FD share (\%) \\\midrule
+0.5 & 340.2\kern.45pt\(\pm\)\kern.45pt10.0 & 9.3\kern.45pt\(\pm\)\kern.45pt2.8 & 31.1 / 20.6 / 48.3 \\
+0.7 & 295.9\kern.45pt\(\pm\)\kern.45pt13.5 & 15.0\kern.45pt\(\pm\)\kern.45pt3.2 & 33.7 / 33.4 / 32.9 \\
+0.9 & 258.5\kern.45pt\(\pm\)\kern.45pt11.4 & 24.9\kern.45pt\(\pm\)\kern.45pt4.3 & 42.7 / 41.0 / 16.3 \\
+\bottomrule\end{tabular}
+
+% Table P3-1: frontier size when the report cap is raised (routes)
+\begin{tabular}{lrrrrrrrr}\toprule
+$(m,n)$ & $\bar\theta=25$ & 30 & 40 & 60 & $\infty$ & $\hat\theta_i$ median [Q1, Q3] & Share $\hat\theta_i\le 25$ (\%) & FD-loss threshold median [Q1, Q3] \\\midrule
+(40,40) & 2149.9\kern.45pt\(\pm\)\kern.45pt1150.0 & 2150.5\kern.45pt\(\pm\)\kern.45pt1149.9 & 2150.7\kern.45pt\(\pm\)\kern.45pt1150.0 & 2150.7\kern.45pt\(\pm\)\kern.45pt1150.0 & 2150.7\kern.45pt\(\pm\)\kern.45pt1150.0 & 25.02 [18.00, 37.03] & 50.0 & 36.3 [29.4, 48.0] \\
+(80,80) & 19335.1\kern.45pt\(\pm\)\kern.45pt6960.3 & 19337.9\kern.45pt\(\pm\)\kern.45pt6961.4 & 19338.2\kern.45pt\(\pm\)\kern.45pt6961.5 & 19338.2\kern.45pt\(\pm\)\kern.45pt6961.5 & 19338.2\kern.45pt\(\pm\)\kern.45pt6961.5 & 31.69 [18.00, 43.06] & 38.0 & 40.2 [33.6, 52.1] \\
+\bottomrule\end{tabular}
+
+% Table P3-1b: post-bid time (s) by cap
+\begin{tabular}{lrrrrr}\toprule
+$(m,n)$ & $\bar\theta=25$ & 30 & 40 & 60 & $\infty$ \\\midrule
+(40,40) & 6.65\kern.45pt\(\pm\)\kern.45pt3.96 & 6.56\kern.45pt\(\pm\)\kern.45pt4.01 & 6.58\kern.45pt\(\pm\)\kern.45pt4.25 & 6.59\kern.45pt\(\pm\)\kern.45pt4.17 & 6.54\kern.45pt\(\pm\)\kern.45pt4.15 \\
+(80,80) & 159.00\kern.45pt\(\pm\)\kern.45pt91.58 & 160.75\kern.45pt\(\pm\)\kern.45pt94.46 & 164.16\kern.45pt\(\pm\)\kern.45pt110.73 & 162.82\kern.45pt\(\pm\)\kern.45pt86.22 & 163.29\kern.45pt\(\pm\)\kern.45pt77.95 \\
+\bottomrule\end{tabular}
+
+% Table P3-2: finite type menus, (40,40)
+\begin{tabular}{lrrrrrrr}\toprule
+Menu & $|\Theta|$ & $|K^*|$ strict & $|K^{\mathrm{lex}}|$ & $|K^*(\mathrm{conv}\,\Theta)|$ & Max routes/bundle in $K^{\mathrm{lex}}$ & Bundles with ties & Profiles with $V(K^*)>V(R)$ \\\midrule
+$\Theta_3$ & 3 & 2146.3\kern.45pt\(\pm\)\kern.45pt1147.1 & 2146.3\kern.45pt\(\pm\)\kern.45pt1147.1 & 2149.9\kern.45pt\(\pm\)\kern.45pt1150.0 & 2 & 0.0\kern.45pt\(\pm\)\kern.45pt0.0 & 0 / 300 \\
+$\Theta_5$ & 5 & 2148.1\kern.45pt\(\pm\)\kern.45pt1148.5 & 2148.1\kern.45pt\(\pm\)\kern.45pt1148.5 & 2149.9\kern.45pt\(\pm\)\kern.45pt1150.0 & 2 & 0.0\kern.45pt\(\pm\)\kern.45pt0.0 & 0 / 300 \\
+$\Theta_3\times\{0.38,0.53,0.68\}$ & 9 & 2408.7\kern.45pt\(\pm\)\kern.45pt1289.7 & 2408.7\kern.45pt\(\pm\)\kern.45pt1289.7 & 2416.4\kern.45pt\(\pm\)\kern.45pt1295.2 & 3 & 0.0\kern.45pt\(\pm\)\kern.45pt0.0 & 0 / 300 \\
+\bottomrule\end{tabular}

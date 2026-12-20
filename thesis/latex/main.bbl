@@ -1,0 +1,372 @@
+\begin{thebibliography}{}
+
+\bibitem[Akamatsu and Oyama, 2024]{akamatsu2024fluid}
+Akamatsu, T. and Oyama, Y. (2024).
+\newblock A fluid--particle decomposition approach to matching market design
+  for crowdsourced delivery systems.
+\newblock {\em Transportation Research Part C: Emerging Technologies},
+  166:104738.
+
+\bibitem[Alnaggar et~al., 2021]{alnaggar2021crowdsourced}
+Alnaggar, A., Gzara, F., and Bookbinder, J.~H. (2021).
+\newblock Crowdsourced delivery: A review of platforms and academic literature.
+\newblock {\em Omega}, 98:102139.
+
+\bibitem[\'{A}lvarez et~al., 2024]{alvarez2024time}
+\'{A}lvarez, P., Serrano-Hernandez, A., Lerga, I., and Faulin, J. (2024).
+\newblock Optimizing freight delivery routes: The time-distance dilemma.
+\newblock {\em Transportation Research Part A: Policy and Practice},
+  190:104283.
+
+\bibitem[{American Automobile Association}, 2026]{aaa2026drivingcosts}
+{American Automobile Association} (2026).
+\newblock Your driving costs 2026: New vehicle ownership costs top \$12,000
+  annually.
+\newblock Press release, 15 September 2026.
+  \url{https://mwg.aaa.com/news/press-release/september-15-2026}.
+\newblock Per-mile costs at 15,000 miles per year: small sedan 61.73 cents,
+  half-ton pickup 109.66 cents. Accessed 12 December 2026.
+
+\bibitem[Archer and Tardos, 2001]{archer2001truthful}
+Archer, A. and Tardos, {\'E}. (2001).
+\newblock Truthful mechanisms for one-parameter agents.
+\newblock In {\em Proceedings of the 42nd IEEE Symposium on Foundations of
+  Computer Science}, pages 482--491.
+
+\bibitem[Archetti et~al., 2016]{archetti2016occasional}
+Archetti, C., Savelsbergh, M., and Speranza, M.~G. (2016).
+\newblock The vehicle routing problem with occasional drivers.
+\newblock {\em European Journal of Operational Research}, 254(2):472--480.
+
+\bibitem[Arslan et~al., 2019]{arslan2019crowdsourced}
+Arslan, A.~M., Agatz, N., Kroon, L., and Zuidwijk, R. (2019).
+\newblock Crowdsourced delivery: A dynamic pickup and delivery problem with ad
+  hoc drivers.
+\newblock {\em Transportation Science}, 53(1):222--235.
+
+\bibitem[Ausseil et~al., 2022]{ausseil2022supplier}
+Ausseil, R., Pazour, J.~A., and Ulmer, M.~W. (2022).
+\newblock Supplier menus for dynamic matching in peer-to-peer transportation
+  platforms.
+\newblock {\em Transportation Science}, 56(5):1304--1326.
+
+\bibitem[Beasley, 1987]{beasley1987algorithm}
+Beasley, J.~E. (1987).
+\newblock An algorithm for set covering problem.
+\newblock {\em European Journal of Operational Research}, 31(1):85--93.
+
+\bibitem[Behrend, 2020]{behrend2018data}
+Behrend, M. (2020).
+\newblock Sharing economy logistics.
+\newblock Mendeley Data, version 2.
+
+\bibitem[Behrendt et~al., 2024]{behrendt2024task}
+Behrendt, A., Savelsbergh, M., and Wang, H. (2024).
+\newblock Task assignment, pricing, and capacity planning for a hybrid fleet of
+  centralized and decentralized couriers.
+\newblock {\em Transportation Research Part C: Emerging Technologies},
+  160:104533.
+
+\bibitem[Ben~Amor et~al., 2006]{benamor2006dual}
+Ben~Amor, H., Desrosiers, J., and Val{\'e}rio~de Carvalho, J.~M. (2006).
+\newblock Dual-optimal inequalities for stabilized column generation.
+\newblock {\em Operations Research}, 54(3):454--463.
+
+\bibitem[Bleischwitz and Kliewer, 2005]{bleischwitz2005accelerating}
+Bleischwitz, Y. and Kliewer, G. (2005).
+\newblock Accelerating {Vickrey} payment computation in combinatorial auctions
+  for an airline alliance.
+\newblock In {\em Experimental and Efficient Algorithms (WEA 2005)}, volume
+  3503 of {\em Lecture Notes in Computer Science}, pages 228--239. Springer.
+
+\bibitem[Boysen et~al., 2021]{boysen2021lastmile}
+Boysen, N., Fedtke, S., and Schwerdfeger, S. (2021).
+\newblock Last-mile delivery concepts: A survey from an operational research
+  perspective.
+\newblock {\em OR Spectrum}, 43:1--58.
+
+\bibitem[Chen et~al., 2023]{chen2023truthful}
+Chen, S., Miao, H., Guo, Z., Yang, L., Yao, C., and Yang, Z. (2023).
+\newblock A truthful combinatorial reverse auction mechanism for crowdshipping.
+\newblock {\em IEEE Internet of Things Journal}, 10(20):18225--18236.
+
+\bibitem[{\c C}{\i}nar et~al., 2024]{cinar2024individual}
+{\c C}{\i}nar, A.~B., Dullaert, W., Leitner, M., Paradiso, R., and Waldherr, S.
+  (2024).
+\newblock The role of individual compensation and acceptance decisions in
+  crowdsourced delivery.
+\newblock {\em Transportation Research Part C: Emerging Technologies},
+  169:104834.
+
+\bibitem[Clarke, 1971]{clarke1971multipart}
+Clarke, E.~H. (1971).
+\newblock Multipart pricing of public goods.
+\newblock {\em Public Choice}, 11:17--33.
+
+\bibitem[Dumas et~al., 1991]{dumas1991pickup}
+Dumas, Y., Desrosiers, J., and Soumis, F. (1991).
+\newblock The pickup and delivery problem with time windows.
+\newblock {\em European Journal of Operational Research}, 54(1):7--22.
+
+\bibitem[Ehrgott, 2005]{ehrgott2005multicriteria}
+Ehrgott, M. (2005).
+\newblock {\em Multicriteria Optimization}.
+\newblock Springer, Berlin, 2nd edition.
+
+\bibitem[Feillet et~al., 2004]{feillet2004exact}
+Feillet, D., Dejax, P., Gendreau, M., and Gueguen, C. (2004).
+\newblock An exact algorithm for the elementary shortest path problem with
+  resource constraints: Application to some vehicle routing problems.
+\newblock {\em Networks}, 44(3):216--229.
+
+\bibitem[Gansterer et~al., 2019]{gansterer2019cost}
+Gansterer, M., Hartl, R.~F., and Vetschera, R. (2019).
+\newblock The cost of incentive compatibility in auction-based mechanisms for
+  carrier collaboration.
+\newblock {\em Networks}, 73(4):490--514.
+
+\bibitem[Groves, 1973]{groves1973incentives}
+Groves, T. (1973).
+\newblock Incentives in teams.
+\newblock {\em Econometrica}, 41(4):617--631.
+
+\bibitem[Gschwind et~al., 2018]{gschwind2018bidirectional}
+Gschwind, T., Irnich, S., Rothenb{\"a}cher, A.-K., and Tilk, C. (2018).
+\newblock Bidirectional labeling in column-generation algorithms for
+  pickup-and-delivery problems.
+\newblock {\em European Journal of Operational Research}, 266(2):521--530.
+
+\bibitem[Hershberger and Suri, 2001]{hershberger2001vickrey}
+Hershberger, J. and Suri, S. (2001).
+\newblock Vickrey prices and shortest paths: What is an edge worth?
+\newblock In {\em Proceedings of the 42nd IEEE Symposium on Foundations of
+  Computer Science}, pages 252--259.
+
+\bibitem[{Internal Revenue Service}, 2026]{irs2026mileage}
+{Internal Revenue Service} (2026).
+\newblock Notice 2026-10: 2026 standard mileage rates.
+\newblock \url{https://www.irs.gov/pub/irs-drop/n-26-10.pdf}.
+\newblock 72.5 cents per business mile. Accessed 8 December 2026.
+
+\bibitem[Kafle et~al., 2017]{kafle2017design}
+Kafle, N., Zou, B., and Lin, J. (2017).
+\newblock Design and modeling of a crowdsource-enabled system for urban parcel
+  relay and delivery.
+\newblock {\em Transportation Research Part B: Methodological}, 99:62--82.
+
+\bibitem[Kikkert and Forbes, 2026]{kikkert2026exact}
+Kikkert, C. and Forbes, M. (2026).
+\newblock An exact pruned route-enumeration and set-partitioning approach for
+  the multi-pickup and delivery problem with time windows.
+\newblock {\em Computers \& Operations Research}, 196:107643.
+
+\bibitem[Le and Ukkusuri, 2019]{le2019crowd}
+Le, T.~V. and Ukkusuri, S.~V. (2019).
+\newblock Crowd-shipping services for last mile delivery: Analysis from
+  {American} survey data.
+\newblock {\em Transportation Research Interdisciplinary Perspectives},
+  1:100008.
+
+\bibitem[Li and Zhang, 2026]{li2026auction}
+Li, Q. and Zhang, F. (2026).
+\newblock Auction mechanism design for order allocation and payment in a
+  crowdshipping system.
+\newblock {\em Transportation Science}, 60(5):765--783.
+
+\bibitem[Lozano et~al., 2016]{lozano2016exact}
+Lozano, L., Duque, D., and Medaglia, A.~L. (2016).
+\newblock An exact algorithm for the elementary shortest path problem with
+  resource constraints.
+\newblock {\em Transportation Science}, 50(1):348--357.
+
+\bibitem[L{\"u}bbecke and Desrosiers, 2005]{lubbecke2005selected}
+L{\"u}bbecke, M.~E. and Desrosiers, J. (2005).
+\newblock Selected topics in column generation.
+\newblock {\em Operations Research}, 53(6):1007--1023.
+
+\bibitem[Luy et~al., 2024]{luy2024hybrid}
+Luy, J., Hiermann, G., and Schiffer, M. (2024).
+\newblock Strategic workforce planning in crowdsourced delivery with hybrid
+  driver fleets.
+\newblock {\em Production and Operations Management}, 33(11):2177--2200.
+
+\bibitem[Macrina et~al., 2020]{macrina2020crowd}
+Macrina, G., Di~Puglia~Pugliese, L., Guerriero, F., and Laporte, G. (2020).
+\newblock Crowd-shipping with time windows and transshipment nodes.
+\newblock {\em Computers \& Operations Research}, 113:104806.
+
+\bibitem[Mancini and Gansterer, 2022]{mancini2022bundle}
+Mancini, S. and Gansterer, M. (2022).
+\newblock Bundle generation for last-mile delivery with occasional drivers.
+\newblock {\em Omega}, 108:102582.
+
+\bibitem[Mancini and Gansterer, 2024]{mancini2024bundle}
+Mancini, S. and Gansterer, M. (2024).
+\newblock Bundle generation for the vehicle routing problem with occasional
+  drivers and time windows.
+\newblock {\em Flexible Services and Manufacturing Journal}, 36(4):1189--1221.
+
+\bibitem[Mancini et~al., 2025]{mancini2025mitigation}
+Mancini, S., Gansterer, M., and Triki, C. (2025).
+\newblock An effective mitigation strategy to hedge against absenteeism of
+  occasional drivers.
+\newblock {\em Computers \& Operations Research}, 173:106858.
+
+\bibitem[Megiddo, 1984]{megiddo1984linear}
+Megiddo, N. (1984).
+\newblock Linear programming in linear time when the dimension is fixed.
+\newblock {\em Journal of the ACM}, 31(1):114--127.
+
+\bibitem[Mohri et~al., 2023]{mohri2023crowdshipping}
+Mohri, S.~S., Ghaderi, H., Nassir, N., and Thompson, R.~G. (2023).
+\newblock Crowdshipping for sustainable urban logistics: A systematic review of
+  the literature.
+\newblock {\em Transportation Research Part E: Logistics and Transportation
+  Review}, 178:103289.
+
+\bibitem[Mousavi et~al., 2022]{mousavi2022stochastic}
+Mousavi, K., Bodur, M., and Roorda, M.~J. (2022).
+\newblock Stochastic last-mile delivery with crowd-shipping and mobile depots.
+\newblock {\em Transportation Science}, 56(3):612--630.
+
+\bibitem[Myerson, 1981]{myerson1981optimal}
+Myerson, R.~B. (1981).
+\newblock Optimal auction design.
+\newblock {\em Mathematics of Operations Research}, 6(1):58--73.
+
+\bibitem[Nisan, 2007]{nisan2007agt}
+Nisan, N. (2007).
+\newblock Introduction to mechanism design (for computer scientists).
+\newblock In Nisan, N., Roughgarden, T., Tardos, {\'E}., and Vazirani, V.~V.,
+  editors, {\em Algorithmic Game Theory}, pages 209--242. Cambridge University
+  Press.
+
+\bibitem[Nisan and Ronen, 2007]{nisan2007computationally}
+Nisan, N. and Ronen, A. (2007).
+\newblock Computationally feasible {VCG} mechanisms.
+\newblock {\em Journal of Artificial Intelligence Research}, 29:19--47.
+
+\bibitem[Oyama and Akamatsu, 2025]{oyama2025market}
+Oyama, Y. and Akamatsu, T. (2025).
+\newblock A market-based efficient matching mechanism for crowdsourced delivery
+  systems with demand/supply elasticities.
+\newblock {\em Transportation Research Part C: Emerging Technologies},
+  174:105110.
+
+\bibitem[Reyes et~al., 2018]{reyes2018meal}
+Reyes, D., Erera, A., Savelsbergh, M., Sahasrabudhe, S., and O'Neil, R. (2018).
+\newblock The meal delivery routing problem.
+\newblock Optimization Online preprint.
+
+\bibitem[Roberts, 1979]{roberts1979characterization}
+Roberts, K. (1979).
+\newblock The characterization of implementable choice rules.
+\newblock In Laffont, J.-J., editor, {\em Aggregation and Revelation of
+  Preferences}, pages 321--348. North-Holland, Amsterdam.
+
+\bibitem[Rochet, 1987]{rochet1987necessary}
+Rochet, J.-C. (1987).
+\newblock A necessary and sufficient condition for rationalizability in a
+  quasi-linear context.
+\newblock {\em Journal of Mathematical Economics}, 16(2):191--200.
+
+\bibitem[Ropke and Cordeau, 2009]{ropke2009branch}
+Ropke, S. and Cordeau, J.-F. (2009).
+\newblock Branch and cut and price for the pickup and delivery problem with
+  time windows.
+\newblock {\em Transportation Science}, 43(3):267--286.
+
+\bibitem[Rothkopf, 2007]{rothkopf2007thirteen}
+Rothkopf, M.~H. (2007).
+\newblock Thirteen reasons why the {Vickrey--Clarke--Groves} process is not
+  practical.
+\newblock {\em Operations Research}, 55(2):191--197.
+
+\bibitem[Saks and Yu, 2005]{saks2005weak}
+Saks, M. and Yu, L. (2005).
+\newblock Weak monotonicity suffices for truthfulness on convex domains.
+\newblock In {\em Proceedings of the 6th ACM Conference on Electronic
+  Commerce}, pages 286--293.
+
+\bibitem[Sandholm et~al., 2005]{sandholm2005cabob}
+Sandholm, T., Suri, S., Gilpin, A., and Levine, D. (2005).
+\newblock {CABOB}: A fast optimal algorithm for winner determination in
+  combinatorial auctions.
+\newblock {\em Management Science}, 51(3):374--390.
+
+\bibitem[Savelsbergh and Ulmer, 2022]{savelsbergh2022challenges}
+Savelsbergh, M. W.~P. and Ulmer, M.~W. (2022).
+\newblock Challenges and opportunities in crowdsourced delivery planning and
+  operations.
+\newblock {\em 4OR}, 20(1):1--21.
+
+\bibitem[Savelsbergh and Ulmer, 2024]{savelsbergh2024update}
+Savelsbergh, M. W.~P. and Ulmer, M.~W. (2024).
+\newblock Challenges and opportunities in crowdsourced delivery planning and
+  operations---an update.
+\newblock {\em Annals of Operations Research}, 343(2):639--661.
+
+\bibitem[Schwarzstein and Schouery, 2023]{schwarzstein2023budget}
+Schwarzstein, L.~Y. and Schouery, R. C.~S. (2023).
+\newblock Budget-balanced and strategy-proof auctions for ridesharing.
+\newblock {\em Computers \& Operations Research}, 151:106094.
+
+\bibitem[Skriver and Andersen, 2000]{skriver2000bicriterion}
+Skriver, A. J.~V. and Andersen, K.~A. (2000).
+\newblock A label correcting approach for solving bicriterion shortest-path
+  problems.
+\newblock {\em Computers \& Operations Research}, 27(6):507--524.
+
+\bibitem[Solomon, 1987]{solomon1987algorithms}
+Solomon, M.~M. (1987).
+\newblock Algorithms for the vehicle routing and scheduling problems with time
+  window constraints.
+\newblock {\em Operations Research}, 35(2):254--265.
+
+\bibitem[Stiglic et~al., 2015]{stiglic2015benefits}
+Stiglic, M., Agatz, N., Savelsbergh, M., and Gradisar, M. (2015).
+\newblock The benefits of meeting points in ride-sharing systems.
+\newblock {\em Transportation Research Part B: Methodological}, 82:36--53.
+
+\bibitem[Su et~al., 2023]{su2023exact}
+Su, E., Qin, H., Li, J., and Pan, K. (2023).
+\newblock An exact algorithm for the pickup and delivery problem with
+  crowdsourced bids and transshipment.
+\newblock {\em Transportation Research Part B: Methodological}, 177:102831.
+
+\bibitem[Torres et~al., 2022a]{torres2022crowdshipping}
+Torres, F., Gendreau, M., and Rei, W. (2022a).
+\newblock Crowdshipping: An open {VRP} variant with stochastic destinations.
+\newblock {\em Transportation Research Part C: Emerging Technologies},
+  140:103677.
+
+\bibitem[Torres et~al., 2022b]{torres2022stochastic}
+Torres, F., Gendreau, M., and Rei, W. (2022b).
+\newblock Vehicle routing with stochastic supply of crowd vehicles and time
+  windows.
+\newblock {\em Transportation Science}, 56(3):631--653.
+
+\bibitem[Triki, 2021]{triki2021using}
+Triki, C. (2021).
+\newblock Using combinatorial auctions for the procurement of occasional
+  drivers in the freight transportation: A case-study.
+\newblock {\em Journal of Cleaner Production}, 304:127057.
+
+\bibitem[Vickrey, 1961]{vickrey1961counterspeculation}
+Vickrey, W. (1961).
+\newblock Counterspeculation, auctions, and competitive sealed tenders.
+\newblock {\em The Journal of Finance}, 16(1):8--37.
+
+\bibitem[Xu et~al., 2026]{xu2026incentive}
+Xu, H., Wang, P., Liu, P., Huang, H.-J., and Zhang, Y. (2026).
+\newblock Incentive-compatible auction mechanisms for crowdshipping: Modeling,
+  solution approach, and systemic impacts.
+\newblock {\em Transportation Research Part E: Logistics and Transportation
+  Review}, 212:104919.
+
+\bibitem[Zou and Kafle, 2023]{zou2023mechanisms}
+Zou, B. and Kafle, N. (2023).
+\newblock Designing mechanisms for crowdsourced urban parcel delivery.
+\newblock {\em Transportation Letters}, 15(8):992--1010.
+
+\end{thebibliography}

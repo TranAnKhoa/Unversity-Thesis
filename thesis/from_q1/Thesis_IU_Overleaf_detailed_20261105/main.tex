@@ -1,0 +1,233 @@
+%% =====================================================================
+%% Truthful reverse auctions for last-mile delivery -- Undergraduate thesis,
+%% IEM School, International University (VNU-HCM).
+%% Format: "IEM-IU Thesis Guidelines" (A4; margins top 2.5, left 3, right 2,
+%% bottom 2.5 cm; Times New Roman 13 pt body, 14 pt headings; 1.5 spacing;
+%% Roman page numbers before Chapter 1, Arabic afterwards).
+%%
+%% Revision 2026-12-12: rebuilt from the C&OR manuscript (main text and
+%% supplementary material, December 2026). Every number in Chapter 5 is
+%% taken from the manuscript's Section 4 and supplementary tables.
+%% Chapter 4 is organised in three parts: (I) one private parameter,
+%% (II) two private parameters (per-km and per-hour cost), (III) report
+%% domains that are not closed (open, unbounded or degenerate).
+%% Compile with pdfLaTeX + BibTeX (Overleaf does this automatically).
+%% =====================================================================
+\documentclass[a4paper,12pt,oneside]{report}
+
+% ---------------------------------------------------------------- fonts
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{amsthm}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\usepackage[fontsize=13pt]{scrextend}
+
+% ---------------------------------------------------------------- page layout
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=3cm,right=2cm,
+            footskip=1.0cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\emergencystretch=2em
+
+% ---------------------------------------------------------------- packages
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{threeparttable}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage[shortlabels]{enumitem}
+\usepackage{xcolor}
+\usepackage[breakable]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,shapes.geometric,calc,patterns}
+\usepackage[labelsep=space,font=normalsize,skip=6pt]{caption}
+\usepackage{titlesec}
+\usepackage[titles]{tocloft}
+\usepackage[round,authoryear]{natbib}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{hypertexnames=false}
+
+\graphicspath{{figures/}}
+
+% Floats: let large tables share a page and stay near their first citation.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+
+% ---------------------------------------------------------------- headings
+\titleformat{\chapter}[block]
+  {\centering\bfseries\fontsize{14}{18}\selectfont}
+  {Chapter \thechapter:}{0.4em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{2\baselineskip}
+\titleformat{\section}
+  {\bfseries\fontsize{13}{16}\selectfont}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+\titleformat{\subsection}
+  {\bfseries\fontsize{13}{16}\selectfont}{\thesubsection.}{0.5em}{}
+\titlespacing*{\subsection}{0.6cm}{10pt}{4pt}
+\titleformat{\subsubsection}
+  {\bfseries\itshape\fontsize{13}{16}\selectfont}{\thesubsubsection.}{0.5em}{}
+\titlespacing*{\subsubsection}{1.2cm}{8pt}{2pt}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+% ---------------------------------------------------------------- contents lists
+\renewcommand{\cftchappresnum}{Chapter }
+\renewcommand{\cftchapaftersnum}{:}
+\setlength{\cftchapnumwidth}{5.6em}
+\renewcommand{\cftchapfont}{\bfseries}
+\renewcommand{\cftchappagefont}{\bfseries}
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsecaftersnum}{.}
+\renewcommand{\cftsubsecaftersnum}{.}
+\setlength{\cftsecnumwidth}{2.6em}
+\setlength{\cftsubsecnumwidth}{3.4em}
+\renewcommand{\cfttoctitlefont}{\hfill\bfseries\fontsize{14}{18}\selectfont}
+\renewcommand{\cftaftertoctitle}{\hfill}
+\renewcommand{\cftlottitlefont}{\hfill\bfseries\fontsize{14}{18}\selectfont}
+\renewcommand{\cftafterlottitle}{\hfill}
+\renewcommand{\cftloftitlefont}{\hfill\bfseries\fontsize{14}{18}\selectfont}
+\renewcommand{\cftafterloftitle}{\hfill}
+\renewcommand{\cfttabpresnum}{Table }
+\renewcommand{\cftfigpresnum}{Figure }
+\setlength{\cfttabnumwidth}{5.2em}
+\setlength{\cftfignumwidth}{5.8em}
+\setlength{\cfttabindent}{0pt}
+\setlength{\cftfigindent}{0pt}
+
+% ---------------------------------------------------------------- floats
+\captionsetup[table]{position=top}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\textfloatsep}{14pt plus 2pt minus 4pt}
+
+% ---------------------------------------------------------------- theorems
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{algorithm}{Algorithm}
+
+% Enumerations referenced as (i), (ii), ... as in the manuscript.
+\renewcommand\theenumi{(\roman{enumi})}
+\renewcommand\theenumii{(\alph{enumii})}
+\renewcommand{\labelenumi}{\rm (\roman{enumi})}
+\renewcommand{\labelenumii}{\rm (\alph{enumii})}
+
+% Algorithm steps in the "Step k" format of the manuscript.
+\newcounter{step}
+\renewcommand{\theHstep}{\thealgorithm.\arabic{step}}
+\newcommand\step[1]{%
+  \refstepcounter{step}
+  \vskip 0.25\baselineskip
+  \ifx\hfuzz#1\hfuzz
+    \item[~\(\triangleright\)~\textbf{Step~\arabic{step}.}]
+  \else
+    \item[~\(\triangleright\)~\textbf{Step~\arabic{step}}] (\texttt{#1})\textbf{.}%
+  \fi
+}
+
+% ---------------------------------------------------------------- notation
+\providecommand{\Ks}{\mathcal{K}^{\star}}
+\providecommand{\Ko}{\mathcal{K}^{\circ}}
+\providecommand{\Kl}{\mathcal{K}^{\mathrm{lex}}}
+\providecommand{\thl}{\underline{\theta}}
+\providecommand{\thu}{\overline{\theta}}
+\providecommand{\idle}{\mathbf{0}}
+\providecommand{\pair}{\operatorname{pair}}
+\providecommand{\Ext}{\operatorname{Ext}}
+\newcommand{\Kstar}{\mathcal{K}^\star}
+\newcommand{\lth}{\underline{\theta}}
+\newcommand{\uth}{\overline{\theta}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\FD}{\mathrm{FD}}
+\newcommand{\cl}{\operatorname{cl}}
+\newcommand{\inter}{\operatorname{int}}
+\newcommand{\qq}[1]{\textquotedblleft #1\textquotedblright}
+
+% ---------------------------------------------------------------- thesis data
+\newcommand{\thesistitle}{Truthful Reverse Auctions for Last-Mile Delivery
+  with Gigworkers and Occasional Drivers}
+\newcommand{\THESISTITLE}{TRUTHFUL REVERSE AUCTIONS FOR LAST-MILE DELIVERY
+  WITH GIGWORKERS AND OCCASIONAL DRIVERS}
+\newcommand{\studentname}{Tran An Khoa}
+\newcommand{\studentid}{IELSIU23040}
+\newcommand{\advisorname}{Dr.~Pham Nhat Tan}
+\newcommand{\degreename}{Bachelor of Engineering in Logistics and Supply
+  Chain Management}
+\newcommand{\thesisdate}{December 2026}
+
+\newcommand{\frontchapter}[1]{%
+  \chapter*{#1}\addcontentsline{toc}{chapter}{#1}}
+
+\begin{document}
+
+\pagenumbering{gobble}
+\input{frontmatter/cover}
+
+\cleardoublepage
+\pagenumbering{roman}
+\pagestyle{plain}
+\input{frontmatter/abstract_updated}
+\input{frontmatter/acknowledgements}
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Table of Contents}
+\renewcommand{\contentsname}{Table of Contents}
+\tableofcontents
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{List of Tables}
+\listoftables
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{List of Figures}
+\listoffigures
+
+\input{frontmatter/abbreviations}
+\input{frontmatter/symbols}
+
+\clearpage
+\pagenumbering{arabic}
+\input{chapters/ch1_introduction}
+\input{chapters/ch2_related_works}
+\input{chapters/ch3_methodology}
+\input{chapters/ch4_solution_development}
+\input{chapters/ch5_results}
+\input{chapters/ch6_conclusions}
+
+% ---------------------------------------------------------------- references
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{References}
+\renewcommand{\bibname}{References}
+\begin{singlespace}
+\bibliographystyle{apalike}
+\bibliography{references}
+\end{singlespace}
+
+\appendix
+\titleformat{\chapter}[block]
+  {\centering\bfseries\fontsize{14}{18}\selectfont}
+  {Appendix \thechapter}{0.6em}{}
+\addtocontents{toc}{\protect\renewcommand{\protect\cftchappresnum}{Appendix }%
+  \protect\renewcommand{\protect\cftchapaftersnum}{}}
+\input{chapters/appA_supplementary}
+
+\end{document}

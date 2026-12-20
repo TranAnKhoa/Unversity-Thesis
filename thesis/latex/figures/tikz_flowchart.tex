@@ -1,0 +1,33 @@
+% Flowchart of Algorithm A (route generation with local pruning) for one driver.
+% Same layout as the original figure; boxes carry the algorithm names of the thesis.
+\begin{tikzpicture}[
+  font=\small,
+  >={Stealth[length=2mm]},
+  every path/.style={draw=black!70, line width=0.5pt},
+  term/.style={rounded corners=3.5mm, draw=black!70, fill=gray!12, minimum height=7mm, inner xsep=5mm, align=center},
+  proc/.style={draw=black!70, minimum height=8mm, minimum width=50mm, align=center},
+  algo/.style={draw=black!70, fill=blue!8, minimum height=8mm, minimum width=38mm, align=center},
+  dec/.style={diamond, aspect=2.6, draw=black!70, inner sep=1pt, align=center},
+  lab/.style={font=\footnotesize, inner sep=1.5pt}
+]
+\node[term] (init) {Initialize};
+\node[proc, below=6mm of init] (assess) {Assess order feasibility};
+\node[dec, below=6mm of assess] (any) {Any feasible\\orders?};
+\node[term, right=14mm of any] (empty) {Return empty pool};
+\node[algo, below=7mm of any] (a1) {\textbf{Algorithm A1.1}};
+\node[dec, below=6mm of a1] (ready) {Completed routes\\ready to prune?};
+\node[algo, right=18mm of ready] (a2) {\textbf{Algorithm A1.2}};
+\node[dec, below=9mm of ready] (more) {Labels for the\\next iteration?};
+\node[term, below=9mm of more] (ret) {Return route pool $\Ks_i$};
+
+\draw[->] (init) -- (assess);
+\draw[->] (assess) -- (any);
+\draw[->] (any) -- node[lab, above]{No} (empty);
+\draw[->] (any) -- node[lab, right]{Yes} (a1);
+\draw[->] (a1) -- (ready);
+\draw[->] (ready) -- node[lab, above]{Yes} (a2);
+\draw[->] (ready) -- node[lab, right]{No} (more);
+\draw[->] (a2.south) |- (more.east);
+\draw[->] (more) -- node[lab, right]{No} (ret);
+\draw[->] (more.west) -- ++(-14mm,0) node[lab, above, pos=0.5]{Yes} |- (a1.west);
+\end{tikzpicture}

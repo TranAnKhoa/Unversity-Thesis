@@ -1,0 +1,72 @@
+% Source of figures/fig_margin2d.pdf (Figure in Part II). Compile this file on its own
+% (set it as the main document, or copy it to a new project) and upload the PDF.
+\documentclass[12pt,border=3pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{patterns}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\begin{document}
+\begin{minipage}{17cm}
+\begin{minipage}[t]{9cm}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=8.6cm, height=7.4cm,
+  view={-40}{26},
+  xmin=0.38, xmax=0.68, ymin=18, ymax=25, zmin=-3.2, zmax=1.6,
+  xlabel={$a$ (USD/km)}, ylabel={$b$ (USD/h)}, zlabel={$\mu_{r_c}(a,b)$},
+  xtick={0.38,0.53,0.68}, ytick={18,21.5,25}, ztick={-3,-2,-1,0,1},
+  xticklabel style={font=\scriptsize}, yticklabel style={font=\scriptsize}, zticklabel style={font=\scriptsize},
+  label style={font=\small},
+  colormap={pn}{color(0cm)=(black!50); color(3cm)=(black!8); color(3.05cm)=(green!25); color(4cm)=(green!60!black)},
+  point meta min=-3, point meta max=1,
+  title={(a) margin surface over $\Theta^2$}, title style={font=\small},
+]
+\addplot3[surf, shader=flat, faceted color=black!30, line width=0.1pt, samples=25, samples y=25, domain=0.38:0.68, y domain=18:25, point meta=z]
+  {min(12*x-0.3*y, -0.2*x+0.05*y, 13-6*x-0.4*y, 45-10*x-0.6*y, 58-22*x-1.2*y)};
+\addplot3[thin, dashed, black!60] coordinates {(0.38,18,0) (0.68,18,0) (0.68,25,0) (0.38,25,0) (0.38,18,0)};
+\addplot3[thick, green!40!black] coordinates {(0.45,18,0) (0.68,18,0) (0.68,22.3,0) (0.5909,23.636,0) (0.45,18,0)};
+\addplot3[very thick, red!80!black, domain=18:25, samples=29, samples y=0]
+  ({0.45},{x},{min(12*0.45-0.3*x, -0.2*0.45+0.05*x, 13-6*0.45-0.4*x)});
+\addplot3[only marks, mark=*, mark size=2.2pt, black] coordinates {(0.6051,21.09,0.9335)};
+\node[font=\scriptsize, anchor=south, align=center] at (axis cs:0.6051,21.09,1.0) {max $0.93$};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}\hspace{2mm}
+\begin{minipage}[t]{7.6cm}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=7.4cm, height=7.4cm,
+  xmin=0.38, xmax=0.68, ymin=18, ymax=25,
+  xlabel={$a$ (USD/km)}, ylabel={$b$ (USD/h)},
+  xtick={0.38,0.45,0.53,0.6,0.68}, ytick={18,20,22,24,25},
+  xticklabel style={font=\scriptsize}, yticklabel style={font=\scriptsize},
+  label style={font=\small},
+  title={(b) envelope regions and $\mu_{r_c}>0$}, title style={font=\small},
+  axis on top,
+]
+\fill[blue!12] (axis cs:0.38,18) -- (axis cs:0.5164,18) -- (axis cs:0.6051,21.09) -- (axis cs:0.5833,25) -- (axis cs:0.38,25) -- cycle;
+\fill[orange!18] (axis cs:0.5164,18) -- (axis cs:0.68,18) -- (axis cs:0.68,20.124) -- (axis cs:0.6051,21.09) -- cycle;
+\fill[violet!14] (axis cs:0.68,20.124) -- (axis cs:0.68,25) -- (axis cs:0.5833,25) -- (axis cs:0.6051,21.09) -- cycle;
+\draw[black!55] (axis cs:0.5164,18) -- (axis cs:0.6051,21.09) -- (axis cs:0.5833,25);
+\draw[black!55] (axis cs:0.6051,21.09) -- (axis cs:0.68,20.124);
+\fill[pattern=north east lines, pattern color=green!50!black] (axis cs:0.45,18) -- (axis cs:0.68,18) -- (axis cs:0.68,22.3) -- (axis cs:0.5909,23.636) -- cycle;
+\draw[thick, green!40!black] (axis cs:0.45,18) -- (axis cs:0.68,18) -- (axis cs:0.68,22.3) -- (axis cs:0.5909,23.636) -- cycle;
+\draw[very thick, dashed, red!80!black] (axis cs:0.45,18) -- (axis cs:0.45,25);
+\node[font=\scriptsize, red!80!black, anchor=south, rotate=90] at (axis cs:0.443,21.5) {slice $a=\kappa$ (Part I)};
+\node[font=\small] at (axis cs:0.505,23.7) {$r_d$};
+\node[font=\small] at (axis cs:0.64,18.7) {$r_e$};
+\node[font=\small, align=center] at (axis cs:0.648,24.2) {$r_b$+FD};
+\fill (axis cs:0.6051,21.09) circle (2.2pt);
+\node[font=\scriptsize, anchor=east, fill=white, inner sep=1pt] at (axis cs:0.598,21.25) {LP optimum};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\end{minipage}
+\end{document}

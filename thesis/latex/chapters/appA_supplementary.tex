@@ -1,0 +1,247 @@
+% =====================================================================
+% Appendix A: additional computational results (supplementary material
+% of the C&OR manuscript, Sections S1 and S3--S8).
+% =====================================================================
+\chapter{ADDITIONAL COMPUTATIONAL RESULTS}
+\label{app:supp}\label{app:proofs}
+
+This appendix reports the additional computational results that support Chapter~\ref{ch:results}. Table~\ref{tab:fd-sweep} on the fixed-fleet price is shown in Section~\ref{sec:atlanta}; the general case of tie routes and the price-of-locality construction are proved in Sections~\ref{sec:ties} and~\ref{sec:pol}.
+
+\section{Generation time of the three pools}\label{app:gen-levels}
+
+Table~\ref{tab:app-gen-levels} reports the generation times of $F$, $R$ and $\Ks$ on the mixed instances of Table~\ref{tab:performance}. Generating $R$ takes about as long as generating $\Ks$ in the two smaller cells and 7--10\% longer in the three larger cells (medians of the per-input ratio).
+
+\begin{table}[htbp]
+\centering
+\caption{Generation time (s) on mixed instances}\label{tab:app-gen-levels}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+$(m,n)$ & $F$ & $R$ & $\Ks$ & $R/\Ks$ per input, median [Q1, Q3] \\ \midrule
+(20,40) & 10.39\kern.45pt\(\pm\)\kern.45pt6.830 & 5.430\kern.45pt\(\pm\)\kern.45pt3.600 & 5.510\kern.45pt\(\pm\)\kern.45pt3.620 & 0.989 [0.917, 1.062] \\
+(40,40) & 17.10\kern.45pt\(\pm\)\kern.45pt8.030 & 9.110\kern.45pt\(\pm\)\kern.45pt5.410 & 8.870\kern.45pt\(\pm\)\kern.45pt5.020 & 0.992 [0.961, 1.038] \\
+(40,80) & 136.5\kern.45pt\(\pm\)\kern.45pt60.42 & 95.31\kern.45pt\(\pm\)\kern.45pt40.99 & 88.65\kern.45pt\(\pm\)\kern.45pt38.51 & 1.071 [1.049, 1.094] \\
+(80,80) & 245.2\kern.45pt\(\pm\)\kern.45pt70.53 & 188.4\kern.45pt\(\pm\)\kern.45pt67.74 & 169.8\kern.45pt\(\pm\)\kern.45pt62.83 & 1.104 [1.095, 1.143] \\
+(80,160) & 2,044\kern.45pt\(\pm\)\kern.45pt909.4 & 1,408\kern.45pt\(\pm\)\kern.45pt497.6 & 1,285\kern.45pt\(\pm\)\kern.45pt456.3 & 1.088 [1.061, 1.133] \\ \bottomrule
+\end{tabular}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize\emph{Note.} Entries are mean $\pm$ sample SD over the 30 inputs of each cell, summed over the GW and OD classes. $R$ and $\Ks$ were generated in the same process and in alternating order; $F$ is the generation time of Recursive, measured in a separate run, so only the comparison of $R$ with $\Ks$ is meaningful. The runs of $R$ and $\Ks$ were executed as parallel single-thread jobs; their absolute times are about 10--30\% above those of the corresponding runs in Table~\ref{tab:gen-comparison}.\end{minipage}
+\capnote{Times for $F$, $R$ and $\Ks$; $B=3$, $a=0.9$.}
+\end{table}
+
+
+\section{Alignment}\label{app:alignment}
+
+Table~\ref{tab:app-alignment} repeats the pool comparison at $(40,40)$ for the two lower alignment levels. A lower alignment gives a much smaller $\Ks$ and a larger post-bid advantage over $R$. On all 60 inputs, $F$, $R$ and $\Ks$ give the same allocation, objective, payments and driver-removal values.
+
+\begin{table}[htbp]
+\centering
+\caption{Pool size and post-bid time by alignment}\label{tab:app-alignment}
+\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Pool size ($10^3$)} & \multicolumn{3}{c}{Post-bid time (s)} \\ \cmidrule(lr){2-4} \cmidrule(l){5-7}
+$a$ & $|F|$ & $|R|$ & $|\Ks|$ & $F$ & $R$ & $\Ks$ \\ \midrule
+0.5 & 646.3\kern.45pt\(\pm\)\kern.45pt250.4 & 61.46\kern.45pt\(\pm\)\kern.45pt25.85 & 0.338\kern.45pt\(\pm\)\kern.45pt0.115 & 373.7\kern.45pt\(\pm\)\kern.45pt145.6 & 38.49\kern.45pt\(\pm\)\kern.45pt16.87 & 1.202\kern.45pt\(\pm\)\kern.45pt0.501 \\
+0.7 & 633.5\kern.45pt\(\pm\)\kern.45pt258.9 & 53.67\kern.45pt\(\pm\)\kern.45pt25.32 & 0.795\kern.45pt\(\pm\)\kern.45pt0.348 & 505.8\kern.45pt\(\pm\)\kern.45pt254.6 & 46.97\kern.45pt\(\pm\)\kern.45pt27.59 & 2.676\kern.45pt\(\pm\)\kern.45pt1.736 \\ \bottomrule
+\end{tabular}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize\emph{Note.} Entries are mean $\pm$ sample SD over 30 inputs. The runs were executed as parallel single-thread jobs, so post-bid times are not comparable with Table~\ref{tab:performance}, which reports $a=0.9$.\end{minipage}
+\capnote{$(40,40)$, $B=3$.}
+\end{table}
+
+
+\section{Branch-and-price}\label{app:bp}
+
+We also solved the mixed instances by branch-and-price, which generates routes during optimization through a label-setting pricing problem and computes Clarke payments by solving the problem again without each winning driver. Each run had a limit of 3,600 s for the post-bid phase. Table~\ref{tab:app-bp-mixed} shows that branch-and-price completes few or no inputs beyond $(40,40)$. Whenever it completes, its objective and payments agree with those obtained on $\Ks$.
+
+\begin{table}[htbp]
+\centering
+\caption{Branch-and-price against $\Ks$ on mixed instances}\label{tab:app-bp-mixed}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+$a$ & $(m,n)$ & Solved & BP time (s) & $\Ks$ time (s) & Ratio, median [Q1, Q3] \\ \midrule
+0.5 & (20,40) & 30/30 & 12.34 & 0.12 & 94.3 [74.2, 140.1] \\
+    & (40,40) & 30/30 & 37.38 & 0.24 & 161.8 [122.5, 513.8] \\
+    & (40,80) & 16/30 & 1,574 & 1.13 & 1,010 [520, 1,856] \\
+    & (80,80) & 6/30  & 1,867 & 2.67 & 742 [733, 756] \\
+\addlinespace
+0.7 & (20,40) & 30/30 & 67.01 & 0.46 & 144.1 [79.7, 299.1] \\
+    & (40,40) & 30/30 & 188.8 & 0.47 & 298.8 [115.9, 532.3] \\
+    & (40,80) & 3/30  & 2,352 & 2.92 & 897 [743, 1,317] \\
+    & (80,80) & 1/30  & 2,870 & 4.56 & 630 \\
+\addlinespace
+0.9 & (20,40) & 28/30 & 134.3 & 0.82 & 167.7 [87.2, 354.2] \\
+    & (40,40) & 26/30 & 586.4 & 1.05 & 596.8 [278.7, 1,005] \\
+    & (40,80) & 0/30  & -- & -- & -- \\
+    & (80,80) & 0/30  & -- & -- & -- \\ \bottomrule
+\end{tabular}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize\emph{Note.} Times are post-bid times, medians over the inputs that branch-and-price solved; the ratio is computed per input. No input was solved at $(80,160)$. Unsolved inputs reached the limit, except one at $(20,40)$, $a=0.9$, that stopped with a solver gap error. These $\Ks$ times come from the same earlier run as the branch-and-price times and are not those of Table~\ref{tab:performance}.\end{minipage}
+\capnote{$B=3$, 3,600 s time limit.}
+\end{table}
+
+
+\section{Distribution of end-to-end times on Atlanta instances}\label{app:atlanta-dist}
+
+The standard deviations in Table~\ref{tab:atlanta-comparison} are large because a few inputs take much longer than the rest. Table~\ref{tab:app-atlanta-median} reports medians and quartiles of the same runs.
+
+\begin{table}[htbp]
+\centering
+\caption{End-to-end time (s) on Atlanta instances}\label{tab:app-atlanta-median}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+$(|N|,|O|)$ & $B$ & LZ & Recursive & Proposed approach \\ \midrule
+(50,50) & 1 & 7.59 [7.15, 7.77] & 0.44 [0.35, 0.56] & 0.42 [0.33, 0.57] \\
+(50,50) & 3 & 11.35 [9.52, 17.17] & 0.57 [0.34, 0.68] & 0.50 [0.30, 0.65] \\
+(50,50) & 5 & 10.27 [8.53, 17.35] & 0.69 [0.57, 1.15] & 0.73 [0.59, 1.29] \\
+(100,100) & 1 & 23.36 [21.05, 24.28] & 1.59 [1.28, 1.83] & 1.58 [1.25, 1.66] \\
+(100,100) & 3 & 87.06 [61.03, 119.8] & 5.16 [4.20, 8.95] & 3.95 [3.15, 5.31] \\
+(100,100) & 5 & 193.7 [86.23, 367.8] & 9.31 [6.13, 17.50] & 8.08 [5.72, 12.22] \\
+(150,150) & 1 & 45.94 [44.37, 57.68] & 4.02 [3.51, 4.71] & 3.77 [3.55, 4.84] \\
+(150,150) & 3 & 345.6 [261.4, 569.4] & 30.99 [18.62, 74.81] & 19.18 [13.21, 36.16] \\
+(150,150) & 5 & 1,202 [533.5, 3,206] & 63.99 [31.37, 134.0] & 40.51 [24.34, 89.45] \\
+(200,200) & 1 & 96.92 [92.95, 99.14] & 9.33 [8.19, 10.10] & 8.75 [7.94, 9.49] \\
+(200,200) & 3 & 1,205 [871.4, 1,610] & 168.6 [92.24, 298.2] & 79.31 [54.25, 135.6] \\
+(200,200) & 5 & 10,117 [3,732, 28,520] & 560.4 [215.1, 1,195] & 266.5 [169.1, 411.6] \\ \bottomrule
+\end{tabular}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize\emph{Note.} 30 inputs per row; same runs and time definition as Table~\ref{tab:atlanta-comparison}.\end{minipage}
+\capnote{Median [Q1, Q3].}
+\end{table}
+
+
+\section{Subset test}\label{app:subset}
+
+The subset test never changed the pool: with and without it, $\Ks$ was identical on all 30 inputs at $(40,40)$ and at $(80,80)$. It reduced the number of attempted route extensions by about 20\%, but it did not reduce generation time in our implementation (Table~\ref{tab:app-subset}).
+
+\begin{table}[htbp]
+\centering
+\caption{Generation with and without the subset test}\label{tab:app-subset}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Extension attempts ($10^3$)} & \multicolumn{2}{c}{Generation time (s)} & Time ratio off/on \\ \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+$(m,n)$ & With test & Without & With test & Without & median [Q1, Q3] \\ \midrule
+(40,40) & 1,128 & 1,403 & 8.907 & 8.003 & 0.910 [0.850, 0.968] \\
+(80,80) & 16,471 & 21,039 & 145.0 & 138.7 & 0.961 [0.947, 0.974] \\ \bottomrule
+\end{tabular}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize\emph{Note.} Means over 30 inputs per cell, except the last column.\end{minipage}
+\capnote{Generation of $\Ks$; $B=3$, $a=0.9$.}
+\end{table}
+
+
+\section{Allocation of orders across supply classes}\label{app:shares}
+
+Table~\ref{tab:app-shares} reports the share of orders served by GWs, ODs and the fixed fleet (FD) in the optimal allocations of the mixed instances with $B=3$. At $a=0.9$, FD serves between 8.3\% and 32.8\% of the orders, depending on the instance size. At $(40,40)$, the FD share falls from 45.8\% at $a=0.5$ to 14.8\% at $a=0.9$.
+
+\begin{table}[htbp]
+\centering
+\caption{Share of orders served by each supply class}\label{tab:app-shares}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+$a$ & $(m,n)$ & GW & OD & FD \\ \midrule
+0.9 & (20,40) & 38.2 (10.8) & 29.0 (4.2) & 32.8 (9.6) \\
+0.9 & (40,40) & 43.8 (7.0) & 41.3 (6.8) & 14.8 (6.1) \\
+0.9 & (40,80) & 45.2 (7.5) & 32.1 (4.1) & 22.7 (8.3) \\
+0.9 & (80,80) & 46.3 (6.1) & 45.4 (5.2) & 8.3 (3.2) \\
+0.9 & (80,160) & 50.1 (4.4) & 34.4 (2.8) & 15.5 (4.9) \\
+\addlinespace
+0.5 & (40,40) & & & 45.8 \\
+0.7 & (40,40) & & & 29.6 \\ \bottomrule
+\end{tabular}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize\emph{Note.} Entries are means over 30 inputs, with sample SD in parentheses; for $a=0.5$ and $0.7$, only the FD share is reported. At $(40,40)$ and $a=0.9$, on average 7.5 of the 20 GWs and 12.5 of the 20 ODs receive a route. Shares are computed from optimal allocations whose objective values coincide with those of the runs in Table~\ref{tab:performance}; when several allocations have the same cost, the shares may differ slightly between them.\end{minipage}
+\capnote{Percentages; $B=3$.}
+\end{table}
+
+
+\section{Tie routes}\label{app:assumption}
+
+Table~\ref{tab:app-assump} reports how often tie routes (defined in Section~\ref{sec:stage3}) occur on the generated pools. For each input, we compared every pair of routes of the same driver whose bundles are nested, with $K$ and $W$ rounded to seven digits, and counted the pairs whose two routes have the same pair $(K,W)$. On the synthetic pools, such pairs arise because the generator clamps coordinates to the $8\times 8$ km square, so some points lie on its edge and an extra order can add no travel distance, while its service time is absorbed by the waiting time imposed by a time window. On the Atlanta pools there are no service times and no distance costs, and extra orders often leave $W$ unchanged.
+
+\begin{table}[htbp]
+\centering
+\caption{Inputs with tie routes}\label{tab:app-assump}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Instances & $(m,n)$ or $(|N|,|O|)$ & Pool & Inputs with tie routes & Tie pairs \\ \midrule
+Synthetic & (20,40) & $F$, $R$ & 0 / 30 & 0 \\
+Synthetic & (40,40) & $F$, $R$ & 1 / 30 & 2 \\
+Synthetic & (40,80) & $R$ & 1 / 30 & 5 \\
+Synthetic & (80,80) & $R$ & 2 / 30 & 216 \\
+Synthetic & (80,160) & $R$ & 6 / 30 & 390 \\
+\addlinespace
+Atlanta & (50,50) & $R$, $\Ks$ & 7 / 30 & 27\\
+Atlanta & (100,100) & $R$, $\Ks$ & 26 / 30 & 265\\
+Atlanta & (150,150) & $R$, $\Ks$ & 30 / 30 & 2,858\\
+Atlanta & (200,200) & $R$, $\Ks$ & 30 / 30 & 16,768\\ \bottomrule
+\end{tabular}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize\emph{Note.} Synthetic: 10 of 150 inputs (6.7\%); the pairs belong to 25 driver pools at $(80,80)$ and 54 of 2,400 at $(80,160)$. Atlanta: $B=3$ and $B=5$ together.\end{minipage}
+\capnote{30 inputs per size.}
+\end{table}
+
+
+
+\section{Additional results for Part II}\label{app:p2-extra}
+
+\paragraph{Cost of the two-dimensional test.} Table~\ref{tab:app-p2-lp} reports the cost of deciding the routes of $R$ with the two-dimensional test of Algorithm~\ref{algo:frontier2d}, on one core and summed over the drivers of an input. The convex-hull prefilter of Proposition~\ref{p:p2-hull} shortens the test in every cell: at $(40,40)$ and $a=0.9$ the test takes 58.5 s with the prefilter and 81.8 s without it, and the number of linear programmes solved is 29.4 thousand, against the 44.02 thousand routes of $R$ (Table~\ref{tab:p2-pools}). Enumerating the candidate points of Lemma~\ref{l:planes} instead of solving linear programmes is feasible only at $(20,40)$, where it takes 3.6 s per input. The last column classifies the routes kept in $\Ksd{2}$ by where the optimum of their linear programme lies in the type rectangle $\TA\times\TB$: at a corner, on an edge, or in the interior.
+
+\begin{table}[htbp]
+\centering
+\caption{Cost of the two-dimensional test}\label{tab:app-p2-lp}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+$(m,n)$ & $a$ & LP solved ($10^3$) & Time LP only (s) & Time hull + LP (s) & Corner / edge / interior (\%) \\\midrule
+(20,40) & 0.9 & 17.3\kern.45pt\(\pm\)\kern.45pt9.2 & 39.6\kern.45pt\(\pm\)\kern.45pt24.3 & 27.5\kern.45pt\(\pm\)\kern.45pt15.2 & 90.5 / 9.3 / 0.1 \\
+(40,40) & 0.9 & 29.4\kern.45pt\(\pm\)\kern.45pt14.3 & 81.8\kern.45pt\(\pm\)\kern.45pt46.1 & 58.5\kern.45pt\(\pm\)\kern.45pt32.9 & 90.3 / 9.5 / 0.1 \\
+(40,40) & 0.7 & 33.9\kern.45pt\(\pm\)\kern.45pt15.5 & 78.5\kern.45pt\(\pm\)\kern.45pt37.3 & 53.9\kern.45pt\(\pm\)\kern.45pt24.1 & 92.5 / 7.4 / 0.1 \\
+(40,40) & 0.5 & 37.2\kern.45pt\(\pm\)\kern.45pt15.3 & 144.2\kern.45pt\(\pm\)\kern.45pt59.6 & 92.0\kern.45pt\(\pm\)\kern.45pt36.9 & 93.5 / 6.5 / 0.0 \\
+(40,80) & 0.9 & 240.5\kern.45pt\(\pm\)\kern.45pt102.2 & 682.7\kern.45pt\(\pm\)\kern.45pt474.6 & 485.3\kern.45pt\(\pm\)\kern.45pt336.9 & 88.9 / 10.9 / 0.1 \\
+(80,80) & 0.9 & 446.8\kern.45pt\(\pm\)\kern.45pt118.4 & 2,116.3\kern.45pt\(\pm\)\kern.45pt899.1 & 1,420.5\kern.45pt\(\pm\)\kern.45pt659.6 & 88.3 / 11.6 / 0.1 \\
+(80,160) & 0.9 & 3,397.7\kern.45pt\(\pm\)\kern.45pt1,148.0 & 7,648.5\kern.45pt\(\pm\)\kern.45pt2,314.4 & 5,072.8\kern.45pt\(\pm\)\kern.45pt1,606.8 & 88.5 / 11.4 / 0.1 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize\emph{Note.} Mean $\pm$ sample SD over the inputs timed. The variant without the prefilter was timed on all 30 inputs of the first four rows and on only three inputs in each of the last three rows; in those rows both time columns refer to the same three inputs. The rows are timed in different batches on a shared workstation, so only the two time columns of one row can be compared.\end{minipage}
+\capnote{One core, summed over the drivers of an input.}
+\end{table}
+
+\paragraph{Allocation and payments.} Table~\ref{tab:app-p2-econ} gives, at $(40,40)$ and with pool $\Ksd{2}$, the true optimal cost, the payment overhead and the shares of the orders served by the three supply classes when every driver reports her true type $(\alpha_i,\beta_i)$, drawn as in the profiles of Section~\ref{sec:exp-p2}. The overhead is $(\text{payments}+\text{FD price}-Z)/Z$, with $Z$ the optimal cost including the fixed fleet, as in Section~\ref{sec:economic-results}.
+
+\begin{table}[htbp]
+\centering
+\caption{Allocation and payments with two-dimensional types}\label{tab:app-p2-econ}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+$a$ & Optimal cost (USD) & Payment overhead (\%) & GW / OD / FD share (\%) \\\midrule
+0.5 & 340.2\kern.45pt\(\pm\)\kern.45pt10.0 & 9.3\kern.45pt\(\pm\)\kern.45pt2.8 & 31.1 / 20.6 / 48.3 \\
+0.7 & 295.9\kern.45pt\(\pm\)\kern.45pt13.5 & 15.0\kern.45pt\(\pm\)\kern.45pt3.2 & 33.7 / 33.4 / 32.9 \\
+0.9 & 258.5\kern.45pt\(\pm\)\kern.45pt11.4 & 24.9\kern.45pt\(\pm\)\kern.45pt4.3 & 42.7 / 41.0 / 16.3 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize\emph{Note.} Mean $\pm$ sample SD over 30 inputs per row; shares are the means of the shares of the $n=40$ orders.\end{minipage}
+\capnote{$(40,40)$, pool $\Ksd{2}$, truthful reports.}
+\end{table}
+
+\FloatBarrier
+\section{Preliminary verification of route-generation methods}\label{app:prelim-gen}
+
+Before the main experiments, the candidate route-generation methods of Table~\ref{tab:cmp-gen} were checked against brute-force enumeration on small instances ($n\le 6$, $B\le 4$). Table~\ref{tab:app-prelim-gen} records the outcome of these development checks, which should be read under their own test conditions.
+
+\begin{table}[htbp]
+\centering
+\caption{Preliminary verification of route-generation methods.}\label{tab:app-prelim-gen}
+\small
+\begin{tabular}{P{4.2cm}P{5.6cm}P{4.6cm}}
+\toprule
+Method & Completeness check & Observed cost\\
+\midrule
+Level-wise insertion & No mismatch on 1,152 instances & Up to $(2k)!/2^k$ sequences per bundle (2,520 at $k=4$) under wide windows\\
+Insertion with sequence dominance & Feasible sequences lost in 31.26\% of gigworker bundles & --\\
+Insertion with lookahead dominance & Sound at depth 1; violations of 66.5--72.4\% at depth $\ge2$ & Good compression at depth 1 only\\
+Self-survival bound & No violation in 62,728 checks & Prunes nothing when windows are wide\\
+Forward label-setting, exact key & No violation on 616 instances; 0 of 451 and 0 of 493 in adversarial re-checks & 5--10 times faster than level-wise insertion for $n\le 15$\\
+\bottomrule
+\end{tabular}
+\end{table}

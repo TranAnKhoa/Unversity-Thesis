@@ -1,0 +1,277 @@
+\subsection{Algorithm A: bid-independent route generation}
+\label{sec:sd-algA}
+
+The platform first constructs route alternatives using public information.
+The reference set $F_i$ contains all feasible nonempty routes of driver $i$
+that satisfy the bundle cap. It is a mathematical set: the implementation
+does not have to store every member. The intermediate pool $R_i$ contains
+one representative of every distinct Pareto-minimal pair $(K,W)$ for each
+feasible bundle. Finally, the integrated procedure computes $\Kstar_i$ by
+testing completed routes as their bundles become available.
+
+The distinction between these sets is useful when checking correctness.
+$F_i$ describes what is physically feasible, $R_i$ removes alternatives
+that can never be cheaper for the same bundle at a nonnegative report, and
+$\Kstar_i$ also uses the fixed-fleet outside option to remove some
+alternatives across bundles. All three are defined before bids are observed.
+The production implementation is C5h; it does not apply a price-based
+partial-label rule. In particular, rejecting a completed route from the
+frontier is not a reason to discard the partial label that generated it.
+
+\paragraph{State of a partial route.} Let driver $i$ depart from $v_0$ at
+time $t_0$. A label
+\[
+\ell=(v,IV,C,t,K,W)
+\]
+records the current stop $v$, the set $IV$ of orders picked up but not yet
+delivered, the set $C$ of orders already delivered, the service-completion
+time $t$, the accumulated distance cost $K$, and elapsed working time
+$W=(t-t_0)/60$. The label also records its predecessor so that a stop
+sequence can be reconstructed. This pointer is an exposition of the
+mathematical route; the production economic pool stores the bundle and its
+cost coefficients.
+
+The \emph{key} of the label is $(v,IV,C)$. It records which deliveries
+remain obligatory and which orders have already been completed. Two labels
+with different $C$ cannot generally be merged: even when they are at the
+same node and carry the same parcels, their completed bundles can differ.
+Tracking $C$ also prevents an order from being picked up twice.
+
+Every pickup and every delivery contributes one event. A label has event
+count $m=|IV|+2|C|$, because each onboard order contributes one pickup and
+each delivered order contributes one pickup and one delivery. A completed
+route with $k$ orders therefore has event count $2k$. This observation is
+important for the integrated frontier: after event count $2k$ has been
+processed, the completed alternatives of each bundle of size $k$ can be
+compared together.
+
+\paragraph{Extending a label.} Let $v'$ be a permissible next pickup or
+delivery. The earliest-service recursion gives
+\begin{equation}
+\label{eq:detail-extension}
+\begin{aligned}
+a'&=\max\{e_{v'},\,t+\tau(v,v')\}, &
+t'&=a'+s_{v'},\\
+K'&=K+\kappa_i d(v,v'), &
+W'&=(t'-t_0)/60.
+\end{aligned}
+\end{equation}
+For a pickup, the corresponding order is added to $IV$; for a delivery, it
+is moved from $IV$ to $C$. A pickup is considered only when the order is
+neither onboard nor delivered and the bundle cap is not exceeded. A
+delivery is considered only for an onboard order. The service-start time
+must not exceed the closing time. An extension also respects the GW
+availability bound or, for an OD, the deadline for reaching the
+destination. The public capacity constraint is checked when relevant;
+under the core profile the bundle cap supplies the operative size limit.
+
+A GW route ends after the last delivery. For an OD, a completed delivery
+sequence is followed by the personal destination. Its final $K$ and $W$
+are incremental relative to the same driver's direct personal trip. This
+subtraction is made once at completion, not once for each delivery.
+
+\paragraph{Feasibility and dead ends.} An extension that violates a
+time-window or capacity condition is discarded. Further, an onboard order
+$j$ must still reach its delivery node $d_j$. If
+$t+\tau(v,d_j)>l_{d_j}$, even the direct trip arrives too late. For an OD
+whose destination is $h_i$, let
+$l_{h_i}=t_0+\tau(v_0,h_i)+\tau_i$. A label is also dead if
+\begin{equation}
+\label{eq:detail-dead}
+\max\!\left\{
+t+\tau(v,h_i),\
+\max_{j\in IV}
+\bigl[\max\{t+\tau(v,d_j),e_{d_j}\}
++s_{d_j}+\tau(d_j,h_i)\bigr]
+\right\}>l_{h_i}.
+\end{equation}
+The maximum over an empty onboard set is ignored. The first term is a
+lower bound for going directly home. Each other term is a lower bound for
+delivering an onboard order and then going home.
+
+\begin{lemma}[A dead label cannot be completed]
+\label{lem:dead-detail}
+Assume travel times satisfy the triangle inequality and waiting and
+service times are nonnegative. If a label violates one of the direct
+delivery or destination lower bounds above, no feasible completed route can
+extend it.
+\end{lemma}
+\begin{proof}
+Every feasible continuation must deliver each order already onboard. By the
+triangle inequality it cannot reach $d_j$ earlier than the direct travel
+time $\tau(v,d_j)$, and any intervening service or waiting can only delay
+arrival. Thus the first test is a necessary condition for the delivery
+window. Every OD continuation must also reach $h_i$. It cannot arrive there
+earlier than by traveling directly, or earlier than by first reaching any
+obligatory delivery $d_j$, waiting until that stop opens if necessary,
+performing service there, and then traveling directly to $h_i$. Equation
+\eqref{eq:detail-dead} takes the maximum of these necessary lower bounds.
+If any bound exceeds the deadline, adding further stops cannot restore
+feasibility. A completion of an extension would also be a completion of the
+original label, so extensions of a dead label cannot be completed either.
+\end{proof}
+
+\paragraph{Same-key dominance.} Within one event-count batch, a label
+$\ell_A$ dominates $\ell_B$ when both have the same key $(v,IV,C)$,
+\[
+t_A\le t_B,\qquad K_A\le K_B,\qquad W_A\le W_B,
+\]
+and at least one inequality is strict. The dominated label is not extended.
+This adapts the labeling idea of \citet{dumas1991pickup}: because the report
+is unknown when the range is built, we compare the coefficients $K,W$
+componentwise rather than comparing costs at a particular bid.
+
+\begin{lemma}[Safe label dominance]
+\label{lem:label-detailed}
+Every feasible completion of $\ell_B$ can be reproduced from $\ell_A$ with
+the same final bundle and a pair of final coefficients no larger than that
+of the completion of $\ell_B$.
+\end{lemma}
+\begin{proof}
+The labels have the same current node, onboard set and delivered set.
+Therefore the sequence of remaining pickups and deliveries in a
+completion of $\ell_B$ is also permitted from $\ell_A$: each delivery has
+already been picked up, and each new pickup has not yet been performed.
+Both routes have the same future bundle size and load changes.
+
+The first label is ready no later. At the next stop, the function
+$x\mapsto\max\{e_{v'},x+\tau(v,v')\}+s_{v'}$ is nondecreasing. Applying it
+to the two completion times shows that service in the continuation from
+$\ell_A$ ends no later than service in the continuation from $\ell_B$.
+Repeat this argument at every remaining stop. Waiting handles an early
+arrival, and every upper time-window, availability and OD destination bound
+that is met by the second continuation is also met by the first.
+
+The two continuations traverse the same remaining arcs. Since the first
+label starts with no greater accumulated distance cost, its final $K$ is no
+greater. Its completion time, hence $W$, is no greater. For an OD, the same
+direct-trip constants are subtracted from both final pairs. The final
+bundles agree because the initial delivered and onboard sets and the
+remaining event sequence agree.
+\end{proof}
+
+\begin{algorithm}[!htbp]
+\caption{Feasible route generation for one driver: reference Pareto pool}
+\label{alg:routegen}
+\begin{algorithmic}[1]
+\Require Public driver and order data, time windows and bundle cap $B$
+\Ensure One representative of every nondominated pair for every bundle
+\State Initialize the origin label and $\mathcal L_0$; set $R_i=\varnothing$
+\For{$m=0,1,\ldots,2B$ while $\mathcal L_m\ne\varnothing$}
+  \State Remove labels dominated by another label with the same key
+  \For{each surviving label $\ell\in\mathcal L_m$}
+    \If{$IV(\ell)=\varnothing$ and $C(\ell)\ne\varnothing$}
+      \State Record the completed GW route or feasible OD route via home
+    \EndIf
+    \State Form permissible pickup and delivery extensions using
+           \eqref{eq:detail-extension}
+    \State Add feasible, non-dead extensions to $\mathcal L_{m+1}$
+  \EndFor
+  \If{$m>0$ is even}
+    \State For each bundle of size $m/2$, retain one route per Pareto pair
+  \EndIf
+\EndFor
+\State \Return the union of retained routes as $R_i$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{proposition}[Completeness of the reference pool]
+\label{prop:route-completeness-detail}
+For every feasible route $\rho\in F_i$, the reference procedure retains a
+route $r\in R_i$ with $S_r=S_\rho$, $K_r\le K_\rho$ and $W_r\le W_\rho$.
+Consequently, $F$ and $R$ give the same optimal value for the
+winner-determination problem and for every driver-removal problem at
+nonnegative reports.
+\end{proposition}
+\begin{proof}
+Take any feasible route $\rho$. Every prefix passes the feasibility
+conditions and is not dead: otherwise Lemma~\ref{lem:dead-detail} would
+exclude its known feasible completion. The procedure considers every
+permissible next event, so a prefix can disappear only through same-key
+dominance.
+
+If all its prefixes survive, the completed route is collected. Pareto
+filtering either keeps its pair or keeps a componentwise no-larger pair for
+the same bundle. Otherwise consider its first discarded prefix. A surviving
+label with the same key dominates it: the finite dominance relation can be
+followed until a nondominated label in that batch is reached. By
+Lemma~\ref{lem:label-detailed}, appending the remaining stops gives a
+feasible route with the same bundle and no larger coefficients. The new
+route agrees with surviving labels through a later event than before. Repeat
+the argument. Since every route has at most $2B$ pickup and delivery events,
+the procedure eventually reaches a completed route that survives. Its
+same-bundle Pareto representative has no larger pair.
+
+For the optimal-value claim, start with a feasible full-pool allocation and
+replace each chosen route by its representative from the first part. The
+bundles are unchanged, so no order conflict is introduced. With
+$b_i\ge0$, neither reported route cost increases. Hence the $R$ optimum is
+no greater than the $F$ optimum; the reverse inequality follows because
+$R_i\subseteq F_i$. Removing a driver leaves the same argument for the
+remaining drivers, proving equality of every removal value.
+\end{proof}
+
+\paragraph{A small dominance example.} Consider orders $o_1,o_2$ and two
+partial routes $p_1\to p_2\to d_1$ and $p_2\to p_1\to d_1$. Both have
+key $(d_1,\{o_2\},\{o_1\})$ at event count three. If the first is no
+later and has no greater accumulated distance and time, it dominates the
+second. Any feasible continuation of the second, for example delivery of
+$o_2$, can be appended to the first. This does not imply that two labels
+with different delivered-order sets may be compared in the same way.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  every node/.style={font=\small},
+  state/.style={draw,rounded corners,align=center,text width=4.2cm,
+                minimum height=1.05cm},
+  arr/.style={-{Stealth[length=2mm]},thick}]
+\node[state] (a) {$p_1\!\to p_2\!\to d_1$\\label $\ell_A$};
+\node[state,below=7mm of a] (b) {$p_2\!\to p_1\!\to d_1$\\label $\ell_B$};
+\node[state,right=12mm of a] (ka) {Key $(d_1,\{o_2\},\{o_1\})$\\earlier, no greater $K,W$};
+\node[state,right=12mm of b] (kb) {Same key\\later or more costly};
+\node[state,right=12mm of ka,yshift=-1cm] (end) {Common continuation\\deliver $o_2$};
+\draw[arr] (a)--(ka);
+\draw[arr] (b)--(kb);
+\draw[arr] (ka)--(end);
+\draw[arr,dashed] (kb)--(end);
+\end{tikzpicture}
+\caption{Two partial routes with the same key admit the same sequence of
+future stops. When the upper label dominates, the lower label need not be
+extended. The times and costs are illustrative, not experimental data.}
+\label{fig:label-dominance-detail}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{The roles of the route-generation and frontier filters}
+\label{tab:layers}
+\small
+\begin{tabular}{P{3.3cm}P{4.1cm}P{2.5cm}P{3.3cm}}
+\toprule
+Filter & Comparison & Reads FD price? & Stage\\
+\midrule
+Feasibility and dead ends & Necessary timing and capacity conditions & No & Partial route\\
+Same-key label dominance & $(t,K,W)$ with key $(v,IV,C)$ & No & Partial route\\
+Same-bundle Pareto & Completed $(K,W)$ pairs for the same bundle & No & Completed bundle\\
+Local frontier & Same-driver subset and FD completion & Yes & Completed bundle\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The core implementation computes the frontier in the generation loop.
+It retains completed alternatives of smaller bundles only when they pass
+the local test, while retaining all Pareto alternatives of the current
+bundle until every member has been tested. Section~\ref{sec:sd-label}
+proves why this returns the same frontier as the separate reference
+procedure. It does not introduce an additional partial-label pruning
+layer.
+
+\paragraph{Observed scale.} The current sourced-profile scale study
+contains 442 successful unique instance keys and varies the bundle cap
+$B\in\{3,4,5\}$. Its primary scale measurements count label extensions,
+not isolated running times. Figure~\ref{fig:scale} in Chapter~5 presents
+the completed cells for target alignment 0.90 and supply $(3,3)$. The
+extension count increases with order count in those cells. Different
+bundle caps were tested over different size ranges, and a finite-range fit
+does not establish an asymptotic running-time law.

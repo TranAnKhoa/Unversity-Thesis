@@ -1,0 +1,188 @@
+\chapter{RESULTS AND DISCUSSION}
+\label{ch:results}
+
+\section{Experimental setting}
+The core study contains 6,860 successful block records, including
+repeated use of instances across different blocks. It includes 1,500
+records each for RQ1 and RQ2, 600 for RQ3, and a 600-instance
+route-pool comparison. The sensitivity block has 14 profiles with 120
+records each, plus a separate 240-record scale sensitivity block. These
+counts describe block records rather than 6,860 independent instances.
+The independently stored scale study has 442 successful unique keys.
+
+For the core analyses, $n\in\{10,15,20\}$ and the numbers of GWs and ODs
+are drawn from $(2,2),(2,3),(3,2),(3,3)$. The baseline bundle cap is
+three, with specified alternatives for the bundling experiment. The
+RQ1 and RQ2 designs use five alignment targets and 25 replications per
+cell; the pool comparison uses targets 0.50 and 0.90 with 25
+replications per cell. The underlying synthetic profile and provenance
+are described in Chapter~\ref{ch:methodology}.
+
+The economic experiments used CPLEX 12.10 with one thread per solve and
+zero requested relative and absolute MIP gaps. Reported optimality is
+subject to the solver's floating-point tolerances. Core and scale runs
+were performed on WS3; the additional checks reported below were run on
+a laptop and are not used as comparable timing measurements.
+
+\section{RQ1: Joint allocation}
+The joint model optimizes over both driver groups simultaneously.
+Single-group models admit only GWs or only ODs. The two sequential
+comparators allocate one group first and allocate remaining orders to the
+other. For an alternative with cost $C_{\mathrm{alt}}$, the plotted
+paired saving is
+$100(C_{\mathrm{alt}}-C_{\mathrm{joint}})/C_{\mathrm{alt}}$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\linewidth]{fig_rq1_joint_savings.pdf}
+\caption[Joint allocation: paired mean savings]{Paired mean savings from joint allocation for $n=15$ and
+$(\mathrm{GW},\mathrm{OD})=(3,3)$. Error bars are 95\% percentile
+bootstrap intervals over 25 instances per target. Alignment is a
+generation target; the first two levels share generator controls.}
+\label{fig:rq1}
+\end{figure}
+
+Figure~\ref{fig:rq1} shows substantial variation across the displayed
+cells. At target 0.90, the mean saving is 11.22\% relative to GW-only,
+18.00\% relative to OD-only, 5.77\% relative to GW-first, and 1.21\%
+relative to OD-first. These are paired means for one specified cell,
+not estimates for all configurations. At target 0.50 the corresponding
+means are close to zero. The difference across targets cannot be
+interpreted as an isolated causal alignment effect because the generator
+also changes the spatial and temporal distributions.
+
+\section{RQ2: Bundles and route menus}
+The bundling experiment compares restricted menus with the baseline
+three-order cap. Its $B=1$ and $B=2$ menus are formed by filtering the
+$B=3$ frontier, whereas the $B=4$ pool is regenerated on matched
+geometry where the design includes it. The fixed heuristic menu is a
+separate restricted range and should not be described as the best
+possible heuristic. Since a larger nested feasible range cannot have a
+worse exact optimum, the size and uncertainty of the observed savings
+are more informative than a significance test against zero alone.
+For the 15-order, $(3,3)$ cell at target 0.90, the mean paired saving
+of $B=3$ is 19.55\% relative to $B=1$ and 8.91\% relative to $B=2$;
+relative to the stated heuristic menu it is 6.57\%. Each ratio uses the
+corresponding comparator's true system cost as denominator and is
+averaged over 25 matched instances.
+
+\section{RQ3: Payments and incentive comparisons}
+The VCG mechanism uses the fixed frontier and exact
+winner-determination and removal solves. The pay-as-bid comparison
+computes, for each driver, a unilateral best response on a discrete
+report grid while the other drivers report their true values; the
+responses are then applied simultaneously. This is not a computed Nash
+equilibrium and does not establish continuous-strategy optimality. The
+posted-price comparison is centrally allocated with acceptance
+conditions, rather than an online arrival process. Its multiplier 0.70
+was selected on a separate pilot grid before the evaluation.
+
+For the same 15-order, $(3,3)$, target-0.90 cell, VCG's mean paired
+total-payout premium is 17.49\% relative to the described pay-as-bid
+rule and 12.08\% relative to the described posted-price rule. Each
+instance-level premium divides the difference by the comparator's total
+payout. The posted-price mean system-cost loss relative to VCG is
+8.09\% of the VCG system cost. These figures describe 25 instances and
+the specific operational definitions above.
+
+Payment totals, reported procurement cost and drivers' true costs are
+different quantities. A reduction in one should not be interpreted
+automatically as a reduction in the others. The comparison is also
+conditional on the specific behavior and price rules above; it is not
+evidence that all first-price or posted-price mechanisms behave alike.
+
+\section{RQ4: Pool size, exactness and scale}
+For the 600 route-pool comparison instances, the recorded checks found
+agreement of the $F$, $R$ and $\Kstar$ objective values and individual
+payments within $10^{-6}$. This is a finite implementation check under
+the solver's tie behavior, not a proof that arbitrary tied allocations
+always give the same payments.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\linewidth]{fig_core_pools_and_fd.pdf}
+\caption{Route-pool sizes at target 0.90 and fixed-fleet assignment
+share at targets 0.50 and 0.90, for the $(3,3)$ workforce. Points are
+instance medians and bands span the interquartile range; each cell has
+25 replications. Pool sizes sum over drivers.}
+\label{fig:pools}
+\end{figure}
+
+At target 0.90 and $n=15$, the median summed pool size decreases from
+2,360 routes in $R$ to 1,168 in $\Kstar$; at $n=20$ the corresponding
+medians are 5,683 and 2,982. At target 0.50, the median frontier is empty
+and the median fixed-fleet share is 100\% in each displayed cell. These
+outcomes are retained in the analysis: an empty frontier is a meaningful
+result under the stated fixed-fleet prices, not a failed observation.
+The reduction depends on the input profile and should not be presented
+as a universal percentage.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\linewidth]{fig_scale_gw_extensions.pdf}
+\caption{GW label extensions in the scale study at alignment target 0.90
+and workforce $(3,3)$. Each point is the median across instances of the
+mean extension count per GW. Sample sizes and the tested ranges differ
+across bundle caps; both axes are logarithmic.}
+\label{fig:scale}
+\end{figure}
+
+Figure~\ref{fig:scale} shows that extension counts increase with the
+number of orders and that higher bundle caps are substantially more
+demanding within the observed configurations. Counts are not elapsed
+time. Finite-range log--log fits are descriptive and do not prove a
+general asymptotic complexity law.
+
+\section{RQ5: Sensitivity}
+The sensitivity design varies fixed-fleet prices, distance cost, speed,
+detour allowances, time windows, value-of-time parameters and spatial
+clustering. It reuses controlled random streams across matched profiles;
+changing generation parameters need not preserve every realized time
+or location. The sensitivity block evaluates the listed allocation and
+pool comparisons, but it does not rerun every pay-as-bid and posted-price
+variant for every profile. Therefore it cannot establish robustness of
+all mechanism rankings.
+
+The all-FD cells highlight why input assumptions matter. If the
+outside option is cheaper than every strategically available route
+under the profile, even a perfectly solved allocation may use no
+crowd driver. Results should therefore be read with the parameter
+sources and distributions, rather than generalized from a single target.
+For example, in the 15-order, $(3,3)$, target-0.90 sensitivity cell,
+the median $\Kstar$ size is 1,168 for base prices, 1,790 for the
+high-price profile, and 219 for the low-price profile, over 15 matched
+replications each. The common $R$ median is 2,414. This illustrates that
+the outside-option prices affect the frontier; it does not establish the
+same numerical response under other distributions.
+
+\section{Additional verification}
+Two additional finite checks supplement the original experimental gates.
+The range-stability audit covered 80 instances and 480 bid profiles; it
+found no range hash, count or direct signature mismatches. The production
+pool stores route bundle and economic coefficients, so its deterministic
+feasible sequence witness is reconstructed for this audit. The
+deviation audit covered 2,880 reported deviations on $\Kstar$ and
+800 on the reference $R$ subset. The largest recorded utility gains
+were approximately $3.82\times10^{-14}$ and $4.26\times10^{-14}$,
+respectively, below the $10^{-6}$ threshold. No alternative binary
+allocation was within the same tolerance in the 3,680 no-good tests.
+These finite numerical observations are consistent with, but do not
+replace, the exact fixed-range argument.
+
+The separate Li--Zhang fidelity audit compares the independent greedy
+implementation with Algorithm~2 of the article; Algorithm~A1 of the
+online appendix constructs bids and is a different procedure. The audit
+reproduced the appendix toy example and found no allocation or payment
+mismatches in 400 small random cases under the specified common tie
+rule. It also found no violations of the checked cost bounds across
+180 stored instance-01 benchmark replications. These checks do not
+establish equivalence to unpublished author code or validate every
+possible input.
+
+A separate branch-and-price experiment on the sourced profile compared
+60 instances and recorded agreement with $\Kstar$ to the reported
+numerical tolerance. Its stabilized variants used a fixed smoothing
+factor of 0.5; the warm-start variant did not implement LP-basis reuse.
+The runs used concurrent single-thread jobs, so their wall times are not
+directly comparable with serial timing measurements. This experiment is
+reported separately from the five core research-question blocks.

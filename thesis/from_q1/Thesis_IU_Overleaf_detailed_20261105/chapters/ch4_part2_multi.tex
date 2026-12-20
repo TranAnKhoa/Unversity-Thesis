@@ -1,0 +1,328 @@
+% =====================================================================
+% Chapter 4, Part II: two private cost parameters (per km and per hour).
+% =====================================================================
+\section{Part II: Two Private Cost Parameters}
+\label{sec:part2}
+
+Part~I assumed that every driver has the same, public cost per kilometre $\kappa$, so that a driver's only private information is her value of time. In practice the cost per kilometre also differs across drivers, mainly because they drive different vehicles. The 2026 \emph{Your Driving Costs} study of the American Automobile Association estimates the total cost of owning and operating a new vehicle driven 15,000 miles per year at 61.73 cents per mile for a small sedan and 109.66 cents per mile for a half-ton pickup \citep{aaa2026drivingcosts}, that is, between 0.38 and 0.68 USD per kilometre. The IRS business rate of 0.45 USD/km used for $\kappa$ in Part~I \citep{irs2026mileage} lies inside this range. A platform that does not know which vehicle a driver uses, or how much it costs her, faces a second private parameter.
+
+This part therefore lets each driver hold two private parameters: a cost per kilometre and a cost per hour. Section~\ref{sec:p2-model} states the model and shows that exact VCG remains truthful. Section~\ref{sec:p2-gen} shows that route generation needs no change. Section~\ref{sec:p2-frontier} defines the two-dimensional local frontier, shows that its membership test is a linear programme in three variables, and proves the analogue of Theorem~\ref{t:frontier}. Section~\ref{sec:p2-relation} relates the two frontiers and gives a convex-hull test, and Section~\ref{sec:p2-example} illustrates the results with a figure.
+
+\subsection{Model with two-dimensional types}
+\label{sec:p2-model}
+
+All public data are as in Section~\ref{sec:preliminaries}. For a route $r\in F_i$ define the charged distance
+\begin{equation}
+L_r=
+\begin{cases}
+L_i(r), & i\in\mathcal G,\\
+L_i(r)-d(v_{0i},h_i), & i\in\mathcal D,
+\end{cases}
+\label{eq:p2-L}
+\end{equation}
+so that $K_r=\kappa L_r$ in Part~I, and let $W_r$ be the delivery time of~\eqref{eq:psp_pair}. In Part~II the pair of a route is $\pair(r)=(L_r,W_r)$. Driver $i$ has a private \emph{type} $\theta_i=(\alpha_i,\beta_i)$, where $\alpha_i$ is her cost per kilometre (USD/km) and $\beta_i$ her value of time (USD/h). Before bidding, the platform announces the type domain
+\[
+\Theta^2=A\times B=[\underline\alpha,\overline\alpha]\times[\underline\beta,\overline\beta],
+\qquad 0\le\underline\alpha<\overline\alpha,\quad 0\le\underline\beta<\overline\beta,
+\]
+and every driver reports a pair $(a_i,b_i)\in\Theta^2$. The reported cost of route $r$ is
+\begin{equation}
+c_r(a_i,b_i)=a_iL_r+b_iW_r,
+\label{eq:p2-cost}
+\end{equation}
+its true cost is $c_r(\alpha_i,\beta_i)$, and the idle option costs zero. Part~I is the special case in which every driver reports $a_i=\kappa$.
+
+The winner-determination problem is model~\eqref{eq:psp_wdp} with the route costs~\eqref{eq:p2-cost}; we write $V(R;a,b)$ for its optimal value and $V_{-i}(R;a_{-i},b_{-i})$ for the value without driver $i$. The Clarke-pivot payment is
+\begin{equation}
+p_i=c_{\rho_i^*}(a_i,b_i)+V_{-i}(R;a_{-i},b_{-i})-V(R;a,b).
+\label{eq:p2-pay}
+\end{equation}
+Table~\ref{tab:p2-param} lists the type domain used in the illustrations of this part.
+
+\begin{table}[htbp]
+\centering
+\caption{Type domain of the two-parameter model}
+\label{tab:p2-param}
+\small
+\begin{tabular}{P{3.3cm}P{3.3cm}P{7.0cm}}
+\toprule
+Parameter & Domain & Source\\
+\midrule
+Cost per km $\alpha_i$ & $A=[0.38,\,0.68]$ USD/km & AAA \emph{Your Driving Costs} 2026: 61.73 cents/mile (small sedan) to 109.66 cents/mile (half-ton pickup), divided by 1.609 km/mile \citep{aaa2026drivingcosts}\\
+\addlinespace
+Value of time $\beta_i$ & $B=[18,\,25]$ USD/h & As $\Theta$ in Part~I \citep{li2026auction}\\
+\addlinespace
+Reference value of $\kappa$ & 0.45 USD/km & IRS 2026 business rate \citep{irs2026mileage}; lies in $A$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}[Truthfulness with two-dimensional reports]\label{p:p2-dsic}
+Suppose that the pools $R_i$ are fixed before reports are collected, every winner-determination and removal problem is solved exactly, and ties are broken by a rule that reads no report. Then truthful reporting $(a_i,b_i)=(\alpha_i,\beta_i)$ is a dominant strategy for every driver, and every truthful driver obtains nonnegative utility.
+\end{proposition}
+\begin{proof}
+Fix driver $i$ and the reports of the other drivers. Let $\rho$ be the allocation selected when $i$ reports $(a_i,b_i)$, and write $C_{-i}(\rho)$ for the reported cost of the other drivers' routes plus the fixed-fleet cost in $\rho$. Then $V(R;a,b)=c_{\rho_i}(a_i,b_i)+C_{-i}(\rho)$, and by~\eqref{eq:p2-pay} the utility of driver $i$ is
+\[
+p_i-c_{\rho_i}(\alpha_i,\beta_i)=V_{-i}(R;a_{-i},b_{-i})-\bigl[c_{\rho_i}(\alpha_i,\beta_i)+C_{-i}(\rho)\bigr].
+\]
+The first term does not depend on $i$'s report. The bracket is the total cost of $\rho$ evaluated with $i$'s \emph{true} type and the others' reports. When $i$ reports truthfully, the platform selects an allocation that minimises exactly this bracket over the fixed range, so no report can make the bracket smaller and no report gives a higher utility. For individual rationality, the allocation in which $i$ is idle is feasible, so the minimum of the bracket is at most $V_{-i}(R;a_{-i},b_{-i})$, and the truthful utility is nonnegative.
+\end{proof}
+
+The argument does not use the dimension of the type. This is the main reason to keep exact VCG when types have two parameters. With one private parameter, any allocation rule that is monotone in the report becomes truthful with suitable threshold payments \citep{myerson1981optimal,archer2001truthful}, which permits greedy mechanisms such as that of \citet{li2026auction}. With two parameters there is no single threshold. Truthful implementability is then characterised by cyclic monotonicity \citep{rochet1987necessary}, which on convex type domains reduces to the weaker condition of weak monotonicity \citep{saks2005weak}, and on unrestricted domains only affine maximisers are implementable \citep{roberts1979characterization}. Our domain is not unrestricted, so the last result does not apply directly, but it shows why a simple monotone rule cannot be taken over from Part~I without a new incentive analysis.
+
+\subsection{Route generation is unchanged}
+\label{sec:p2-gen}
+
+\begin{proposition}[Label dominance with two private parameters]\label{p:p2-dom}
+Let $R_i$ be returned by Algorithm~\ref{algo:dom}. Then $R_i$ is the same pool whether pairs are formed with $K_r=\kappa L_r$ for any $\kappa>0$ or with $L_r$ itself, and Proposition~\ref{p:dom}\ref{p:dom_complete}--\ref{p:dom_down} hold with $\pair(r)=(L_r,W_r)$. Moreover $V(R;a,b)=V(F;a,b)$ and $V_{-k}(R;a,b)=V_{-k}(F;a,b)$ for every driver $k$ and every report profile with nonnegative components.
+\end{proposition}
+\begin{proof}
+For $\kappa>0$, $K_{r'}\le K_r$ if and only if $L_{r'}\le L_r$, so every dominance comparison in Steps~\ref{s:dom_filter} and~\ref{s:dom_pareto} of Algorithm~\ref{algo:dom} gives the same answer in both forms, and the algorithm returns the same pool. Items~\ref{p:dom_complete}--\ref{p:dom_down} of Proposition~\ref{p:dom} concern bundles and pairs only. For item~\ref{p:dom_value}, the proof of Proposition~\ref{p:dom} replaces each selected route by a route of $R$ with the same bundle and a pair that is no larger in both components. Since $a_j\ge0$ and $b_j\ge0$, the cost $a_jL+b_jW$ does not increase, and the rest of the proof is unchanged.
+\end{proof}
+
+Consequently, the pools $F$ and $R$ of Chapter~\ref{ch:results} serve both parts; only the frontier test changes.
+
+\subsection{The two-dimensional local frontier}
+\label{sec:p2-frontier}
+
+For a type domain $\Theta\subseteq\R^2_{\ge0}$ and a route $r\in R_i$, let $D(r)$ be the set of local substitutes of Definition~\ref{d:frontier} and define, for $\theta=(a,b)$,
+\begin{equation}
+g_{r'}(\theta)=c_{r'}(\theta)+q(S_r\setminus S_{r'}),\qquad
+E_r(\theta)=\min_{r'\in D(r)}g_{r'}(\theta),\qquad
+\mu_r(\theta)=E_r(\theta)-c_r(\theta).
+\label{eq:p2-margin}
+\end{equation}
+
+\begin{definition}[Local frontier on a type domain]\label{d:p2-frontier}
+The local frontier of driver $i$ on $\Theta$ is $\Ks_i(\Theta)=\{r\in R_i:\ \mu_r(\theta)>0\text{ for some }\theta\in\Theta\}$. The two-dimensional frontier is $\Ks_i(\Theta^2)$, and the rule $\Pi^\star_2$ deletes $R_i\setminus\Ks_i(\Theta^2)$ for every driver.
+\end{definition}
+
+Since $c_r(\kappa,b)=K_r+bW_r$, the frontier of Part~I is $\Ks_i(\{\kappa\}\times B)$. Each function $g_{r'}$ is a plane over the $(a,b)$ rectangle. The envelope $E_r$ is the lower surface of these planes, a concave roof made of flat faces, and $\mu_r$ is that roof minus one more plane. The rectangle is divided into convex polygons, in each of which one substitute attains the envelope. In Part~I these pieces were intervals separated by breakpoints; here they are polygons separated by line segments. The following lemma is the two-dimensional version of Lemma~\ref{l:lines}.
+
+\begin{lemma}[Planes and lower envelopes]\label{l:planes}
+Let $r\in R_i$ and $\Theta^2=A\times B$. Then the following hold:
+\begin{enumerate}
+\item\label{l:planes_conc} $E_r$ and $\mu_r$ are continuous, concave and piecewise linear on $\R^2$.
+\item\label{l:planes_lp} The maximum of $\mu_r$ over $\Theta^2$ equals the optimal value of the linear programme
+\begin{equation}
+\begin{aligned}
+\mathrm{LP}(r):\quad \max_{a,b,t}\ \ & t\\
+\text{s.t.}\ \ & t\le g_{r'}(a,b)-c_r(a,b)\qquad (r'\in D(r)),\\
+& \underline\alpha\le a\le\overline\alpha,\qquad \underline\beta\le b\le\overline\beta,
+\end{aligned}
+\label{eq:p2-lp}
+\end{equation}
+which has three variables and $|D(r)|+4$ constraints.
+\item\label{l:planes_vertex} (Vertex principle.) The maximum is attained at one of finitely many points: a corner of $\Theta^2$; a point on an edge of $\Theta^2$ where two substitute planes meet on the envelope; or a point inside $\Theta^2$ where three substitute planes meet on the envelope. Every local maximum of $\mu_r$ on $\Theta^2$ is a global maximum.
+\item\label{l:planes_zero} A linear function $h(\theta)=\langle v,\theta\rangle$ with $v\ne0$, or an affine function that is not constant, vanishes only on a line. Hence, if such a function is nonnegative on a set that contains an open disc, it is positive on that disc except on at most one line, and finitely many such lines cannot cover the disc.
+\item\label{l:planes_cont} If finitely many strict inequalities between affine functions hold at $\theta$, they also hold at every $\theta'$ sufficiently close to $\theta$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\ref{l:planes_conc}: A minimum of affine functions is concave, continuous and piecewise linear, and subtracting the linear function $c_r$ preserves these properties.
+
+\ref{l:planes_lp}: For fixed $(a,b)$ the largest feasible $t$ is $\min_{r'}\{g_{r'}(a,b)-c_r(a,b)\}=\mu_r(a,b)$, so the optimal value is $\max_{\Theta^2}\mu_r$.
+
+\ref{l:planes_vertex}: The feasible region $P\subseteq\R^3$ of~\eqref{eq:p2-lp} is a nonempty polyhedron. It contains no line, because $(a,b)$ is bounded and $t\le g_{\idle_i}-c_r\le q(S_r)$. The objective is bounded above by $q(S_r)$, so, by the fundamental theorem of linear programming, the optimum is attained at a vertex of $P$. A vertex has three linearly independent active constraints. At most two of them are bounds of the rectangle (one on $a$ and one on $b$), and at least one is a substitute constraint, because otherwise $t$ could be increased. This gives the three cases: two bounds and one substitute (a corner), one bound and two substitutes (an edge point where two planes take the same value $t=\mu_r$, so both attain the envelope), or three substitutes (an interior point where three planes meet). A local maximum of a concave function on a convex set is global.
+
+\ref{l:planes_zero}: The zero set of a nonzero linear function, or of a nonconstant affine function, in $\R^2$ is a line. A line has empty interior, and a finite union of lines cannot contain an open disc.
+
+\ref{l:planes_cont}: Affine functions are continuous; take the smallest of the finitely many neighbourhoods.
+\end{proof}
+
+\begin{proposition}[The frontier test is a small linear programme]\label{p:p2-lp}
+A route $r\in R_i$ belongs to $\Ks_i(\Theta^2)$ if and only if the optimal value of $\mathrm{LP}(r)$ is positive. For a fixed number of variables, a linear programme can be solved in time linear in the number of constraints \citep{megiddo1984linear}, so the test of one route takes $O(|D(r)|)$ time and the frontier of driver $i$ takes $O\bigl(\sum_{r\in R_i}|D(r)|\bigr)$ time.
+\end{proposition}
+\begin{proof}
+By Lemma~\ref{l:planes}\ref{l:planes_lp}, the optimal value is $\max_{\Theta^2}\mu_r$, which is positive if and only if $\mu_r(\theta)>0$ for some $\theta\in\Theta^2$.
+\end{proof}
+
+In an implementation, any linear-programming solver can be used, or the finitely many candidate points of Lemma~\ref{l:planes}\ref{l:planes_vertex} can be enumerated directly. Algorithm~\ref{algo:frontier2d} states the test in the format of Algorithm~\ref{algo:frontier}. Replacing Algorithm~\ref{algo:frontier} by Algorithm~\ref{algo:frontier2d} in Step~4 of Algorithm~\ref{algo:overview} gives the two-dimensional frontier, by the same argument as Proposition~\ref{p:inloop}, because that proof uses only Lemma~\ref{l:substitute}, whose two-dimensional version is Lemma~\ref{l:p2-substitute} below.
+
+\Needspace{12\baselineskip}
+\begin{tcolorbox}[left=0pt,right=0pt,top=0pt,bottom=0pt,colback=blue!10!white,colframe=blue!50!white,boxrule=0.2pt,breakable]
+\renewcommand{\thealgorithm}{A2}
+\begin{algorithm}[Two-dimensional local frontier pruning]
+\label{algo:frontier2d}
+\setcounter{step}{0}
+\leavevmode\par\noindent
+\textbf{Input:} Pool $R_i$, the bundle $S_r$ and pair $(L_r,W_r)$ of each route, FD prices $q$, and $\Theta^2=[\underline\alpha,\overline\alpha]\times[\underline\beta,\overline\beta]$. No report is read.\\
+\textbf{Output:} The local frontier $\Ks_i(\Theta^2)$.
+\step{} Set $\Ks_i(\Theta^2)=\varnothing$.
+\step{} \textbf{For each} route $r\in R_i$, in order of nondecreasing bundle size:
+\begin{itemize}[label={},leftmargin=1.5em,nosep]
+\item (\emph{Optional prefilter.}) If $\pair(r)$ is not a supported pair of its bundle in the sense of Proposition~\ref{p:p2-hull}, reject $r$ and continue with the next route.
+\item Form $D(r)$ as in Algorithm~\ref{algo:frontier} and the planes $g_{r'}(a,b)=aL_{r'}+bW_{r'}+q(S_r\setminus S_{r'})$.
+\item Solve $\mathrm{LP}(r)$ in~\eqref{eq:p2-lp}, or evaluate $\mu_r$ at the candidate points of Lemma~\ref{l:planes}\ref{l:planes_vertex}.
+\item \textbf{If} the optimal value is positive, add $r$ to $\Ks_i(\Theta^2)$.
+\end{itemize}
+\step{} \textbf{Return} $\Ks_i(\Theta^2)$.
+\end{algorithm}
+\end{tcolorbox}
+
+We now prove that the two-dimensional frontier has the same guarantees as the frontier of Part~I. The proofs follow Part~I. The only new difficulty is in the perturbation step of Lemma~\ref{l:substitute}: with one parameter, routes that tie at a report could be separated by moving the report to the right or to the left; with two parameters we must choose a direction in the plane.
+
+\begin{lemma}[Deleted routes can be replaced by kept routes, two parameters]\label{l:p2-substitute}
+Let $\underline\alpha<\overline\alpha$ and $\underline\beta<\overline\beta$. For every $r\in R_i\setminus\Ks_i(\Theta^2)$ and every $\theta\in\Theta^2$ there is $u\in\Ks_i(\Theta^2)\cup\{\idle_i\}$ with $S_u\subseteq S_r$ and $c_u(\theta)+q(S_r\setminus S_u)\le c_r(\theta)$.
+\end{lemma}
+
+\paragraph{Idea of the proof.} As in Part~I, among the cheapest ways of serving $S_r$ with one route of driver $i$ plus the fixed fleet, take one with the fewest orders. Every option with fewer orders is strictly more expensive. Several routes with this smallest bundle may tie at $\theta$; they have different pairs, so their cost planes cross along different lines through $\theta$. Moving $\theta$ a little in a well-chosen direction into the rectangle separates them, and the route that becomes cheapest has a positive margin there.
+
+\begin{proof}
+Fix $\theta$. As in the proof of Lemma~\ref{l:substitute}, let $\Phi(r')=c_{r'}(\theta)+q(S_r\setminus S_{r'})$ for the options $r'\in R_i\cup\{\idle_i\}$ with $S_{r'}\subseteq S_r$, let $m$ be the smallest value of $\Phi$, and among the options with $\Phi=m$ take one with the fewest orders; let $T$ be its bundle. If $T=\varnothing$, then $u=\idle_i$ satisfies the claim. Otherwise let $M_T$ be the set of options with bundle $T$ and $\Phi=m$. Exactly as in Part~I, every $r'\in M_T$ and every substitute $r''\notin M_T$ of $r'$ satisfy
+\begin{equation}\label{eq:p2-strict}
+c_{r''}(\theta)+q(S_{r'}\setminus S_{r''})>c_{r'}(\theta).
+\end{equation}
+The routes of $M_T$ have the same bundle and the same cost at $\theta$, and pairwise different pairs, because $R_i$ has no duplicates.
+
+\emph{Choice of a direction.} Let $x_0$ be the centre of $\Theta^2$ and $\varrho>0$ such that the open disc of radius $\varrho$ around $x_0$ lies in $\Theta^2$. Let $\Delta$ be the open disc of radius $\varrho$ around $x_0-\theta$. For every $d\in\Delta$ the point $\theta+d$ lies in $\Theta^2$, so by convexity $\theta+td\in\Theta^2$ for all $t\in[0,1]$. For two different routes $u,v\in M_T$ the set $\{d:\langle\pair(u)-\pair(v),d\rangle=0\}$ is a line, so by Lemma~\ref{l:planes}\ref{l:planes_zero} we can choose $d\in\Delta\setminus\{0\}$ outside all these lines. The numbers $\langle\pair(v),d\rangle$, $v\in M_T$, are then distinct; let $u\in M_T$ be the route with the smallest of them.
+
+\emph{Perturbation.} For $t>0$ and $v\in M_T\setminus\{u\}$,
+\[
+c_v(\theta+td)-c_u(\theta+td)=t\,\langle\pair(v)-\pair(u),d\rangle>0,
+\]
+because $c_v(\theta)=c_u(\theta)$. By Lemma~\ref{l:planes}\ref{l:planes_cont}, the finitely many strict inequalities~\eqref{eq:p2-strict} for $r'=u$ still hold at $\theta'=\theta+td$ for small $t>0$. At $\theta'\in\Theta^2$, $u$ is therefore strictly cheaper than each of its substitutes, those in $M_T$ by the display above and the others by~\eqref{eq:p2-strict}. Hence $\mu_u(\theta')>0$ and $u\in\Ks_i(\Theta^2)$. Finally $S_u=T\subseteq S_r$ and $c_u(\theta)+q(S_r\setminus T)=\Phi(u)=m\le\Phi(r)=c_r(\theta)$.
+\end{proof}
+
+\begin{lemma}[Each frontier route wins at some type, two parameters]\label{l:p2-margin}
+Let $R_i$ be returned by Algorithm~\ref{algo:dom}, let $\underline\alpha<\overline\alpha$ and $\underline\beta<\overline\beta$, and let $r\in\Ks_i(\Theta^2)$ with $S:=S_r$ have no tie route, that is, no route $r'\in R_i$ with $S\subsetneq S_{r'}$ and $\pair(r')=\pair(r)$. There are $\theta^*\in\Theta^2$ and $\gamma>0$ such that
+\begin{equation}\label{eq:p2-margin-ineq}
+c_{r'}(\theta^*)+q(S\setminus S_{r'})\ge c_r(\theta^*)+\gamma\qquad\text{for every } r'\in R_i\cup\{\idle_i\},\ r'\ne r.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Since $\mu_r(\bar\theta)>0$ for some $\bar\theta\in\Theta^2$ and $\mu_r$ is continuous, $\mu_r>0$ on $U=\Theta^2\cap\{\theta:\|\theta-\bar\theta\|<\varrho\}$ for some $\varrho>0$. Because $\Theta^2$ is a rectangle with nonempty interior, $U$ contains an open disc $U^\circ$. Fix $\theta\in U$ and consider the three cases of Lemma~\ref{l:margin}.
+
+\noindent\emph{(i) $S_{r'}\subseteq S$} and \emph{(ii) $S_{r'}$ misses an order of $S$ and contains an order outside $S$.} The arguments of Lemma~\ref{l:margin} apply word for word, using Proposition~\ref{p:p2-dom}, and give $c_{r'}(\theta)+q(S\setminus S_{r'})\ge E_r(\theta)=c_r(\theta)+\mu_r(\theta)$.
+
+\noindent\emph{(iii) $S\subsetneq S_{r'}$.} Downward closure gives $\hat r$ with $S_{\hat r}=S$ and $\pair(\hat r)\le\pair(r')$, so $c_{\hat r}\le c_{r'}$ on $\R^2_{\ge0}$. If $\hat r=r$, then $c_{r'}\ge c_r$; otherwise $\hat r$ is a substitute of $r$ and $c_{\hat r}\ge E_r>c_r$ on $U$. In both cases the linear function $h_{r'}(\theta)=\langle\pair(r')-\pair(r),\theta\rangle$ is nonnegative on $U$, and it is not identically zero because $r$ has no tie route. By Lemma~\ref{l:planes}\ref{l:planes_zero}, $h_{r'}$ vanishes on $U^\circ$ only along a line.
+
+Choose $\theta^*\in U^\circ$ outside the finitely many lines of case~(iii), and let $\gamma$ be the minimum of $\mu_r(\theta^*)$ and of the values $h_{r'}(\theta^*)$ for the routes of case~(iii) (or $\gamma=\mu_r(\theta^*)$ if there are none). Then $\gamma>0$ and~\eqref{eq:p2-margin-ineq} holds.
+\end{proof}
+
+\begin{theorem}[Two-dimensional local pruning frontier]\label{t:p2-frontier}
+Suppose that Assumption~\ref{a:standing}\ref{a:standing_exact}--\ref{a:standing_metric} holds, that the type domain $\Theta^2=A\times B$ with $\underline\alpha<\overline\alpha$ and $\underline\beta<\overline\beta$ is announced before bidding and that every report lies in $\Theta^2$. Then the following hold:
+\begin{enumerate}[(a)]
+\item\label{t:p2_a} (Safety.) $V(R^{\Pi^\star_2};a,b)=V(R;a,b)$ and $V_{-k}(R^{\Pi^\star_2};a,b)=V_{-k}(R;a,b)$ for every instance, every driver $k$ and every report profile in $(\Theta^2)^N$.
+\item\label{t:p2_b} (Indispensability.) Let $R_i$ be returned by Algorithm~\ref{algo:dom} and let $r\in\Ks_i(\Theta^2)$ have no tie route. There are an instance that contains driver $i$ with the same local view, a report profile in $(\Theta^2)^N$ and $\gamma>0$ such that every optimal allocation assigns $r$ to $i$ and deleting $r$ raises the optimal value by at least $\gamma/2$.
+\item\label{t:p2_c} (Minimality.) Every safe local rule keeps every route of $\Ks_i(\Theta^2)$ that has no tie route. Hence, if no route of $\Ks_i(\Theta^2)$ has a tie route, $\Ks_i(\Theta^2)$ is the unique smallest pool that a safe local rule can retain.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\ref{t:p2_a}: Fix an instance, a profile and an optimal allocation $\rho^*$ for the full pools. For every driver $j$ whose route is deleted, Lemma~\ref{l:p2-substitute} gives a kept route or the idle option $u_j$ with $S_{u_j}\subseteq S_{\rho^*_j}$ and $c_{u_j}(a_j,b_j)+q(S_{\rho^*_j}\setminus S_{u_j})\le c_{\rho^*_j}(a_j,b_j)$. Replacing every such $\rho^*_j$ by $u_j$ and sending the released orders to the fixed fleet keeps the bundles disjoint and does not increase the cost, so $V(R^{\Pi^\star_2};a,b)\le V(R;a,b)$; the reverse inequality holds because the pruned pools are smaller. Removing a driver leaves the other local views unchanged, so the same argument applies to $V_{-k}$.
+
+\ref{t:p2_b}: Let $\theta^*=(a^*,b^*)$ and $\gamma$ be as in Lemma~\ref{l:p2-margin} and fix $0<\varepsilon\le\gamma/(2B)$. The instance consists of driver $i$ with report $\theta^*$ and, for every order $x\notin S_r$, a helper driver whose pool is one abstract route serving only $\{x\}$ with pair $(\varepsilon/\overline\alpha,0)$; every helper reports $(\overline\alpha,\underline\beta)$, so its route costs exactly $\varepsilon$. Driver $i$'s local view is unchanged. If driver $i$ receives $r'\in R_i\cup\{\idle_i\}$, the cheapest completion costs
+\[
+F(r')=c_{r'}(\theta^*)+q(S_r\setminus S_{r'})+\sum_{x\notin S_r\cup S_{r'}}\min\{\varepsilon,q_x\},
+\]
+and, exactly as in the proof of Theorem~\ref{t:frontier}\ref{t:frontier_b}, \eqref{eq:p2-margin-ineq} gives $F(r')-F(r)\ge\gamma-B\varepsilon\ge\gamma/2$ for every $r'\ne r$.
+
+\ref{t:p2_c}: A safe local rule that deleted such an $r$ would delete it also in the instance of part~\ref{t:p2_b}, where this raises the optimal value; this contradicts safety. The rule $\Pi^\star_2$ deletes exactly the other routes and is safe by part~\ref{t:p2_a}.
+\end{proof}
+
+\begin{corollary}[VCG outcomes with two private parameters]\label{c:p2-vcg}
+On the pools $\Ks(\Theta^2)$, the mechanism is VCG on a range fixed before bidding and is therefore truthful and individually rational (Proposition~\ref{p:p2-dsic}). Under the tie-breaking rule of Corollary~\ref{c:vcg}\ref{c:vcg_tie}, or when the full problem has a unique optimal allocation, the allocation and every payment~\eqref{eq:p2-pay} coincide with those on the full pools.
+\end{corollary}
+\begin{proof}
+The proof of Corollary~\ref{c:vcg} uses only part~(a) of the frontier theorem and the replacement argument in its proof; both hold here by Theorem~\ref{t:p2-frontier}\ref{t:p2_a}.
+\end{proof}
+
+\begin{remark}[Tie routes]\label{r:p2-ties}
+The general case of Section~\ref{sec:ties} also carries over. In the proof of Lemma~\ref{l:app-ties}(iii), the nonnegative line $c_v-c_{r'}$ that vanishes at most once on an interval is replaced by a nonnegative linear function that vanishes at most on a line inside an open disc; the other steps do not depend on the dimension. Hence, with positive fixed-fleet prices, the pool $\Ko_i$ of Definition~\ref{d:app-free}, computed with the two-dimensional frontier, is the unique smallest pool that a safe local rule can retain.
+\end{remark}
+
+\subsection{Relation between the two frontiers and a convex-hull test}
+\label{sec:p2-relation}
+
+\begin{proposition}[Slices]\label{p:p2-slices}
+For every $\kappa\in A$, $\Ks_i(\{\kappa\}\times B)\subseteq\Ks_i(\Theta^2)$, and
+\[
+\Ks_i(\Theta^2)=\bigcup_{\alpha\in A}\Ks_i(\{\alpha\}\times B).
+\]
+\end{proposition}
+\begin{proof}
+Both statements follow from Definition~\ref{d:p2-frontier}: a route has a positive margin at some point of $\Theta^2$ if and only if it has a positive margin at some point of one of the vertical segments $\{\alpha\}\times B$ that make up $\Theta^2$.
+\end{proof}
+
+The proposition has two consequences. First, the two-dimensional pool is never smaller than the pool of Part~I. Second, if per-kilometre costs are private, pruning with the frontier of Part~I at a fixed value $\kappa$ is \emph{not} safe: a route $r\in\Ks_i(\Theta^2)\setminus\Ks_i(\{\kappa\}\times B)$ without a tie route is indispensable by Theorem~\ref{t:p2-frontier}\ref{t:p2_b}, so deleting it changes the optimal value for some admissible reports. Example~\ref{ex:p2} below exhibits such a route. The proposition also shows that the test cannot be reduced to finitely many slices in general: the relevant slice may lie anywhere in $A$, which is why Proposition~\ref{p:p2-lp} works with the whole rectangle.
+
+Within one bundle, only the ratio of the two parameters matters, because $c_{r'}(\theta)<c_r(\theta)$ is unchanged when $\theta$ is multiplied by a positive number. This gives a cheap necessary condition, related to the weighted-sum characterisation of supported nondominated points in multicriteria optimisation \citep{ehrgott2005multicriteria}.
+
+\begin{proposition}[Only supported pairs can be on the frontier]\label{p:p2-hull}
+Let $\underline\alpha>0$ and $\underline\beta>0$, and let $P(S)=\{\pair(r'):r'\in R_i,\ S_{r'}=S\}$ be the pairs of the routes of driver $i$ with bundle $S$. If $r\in\Ks_i(\Theta^2)$ and $S=S_r$, then there is $\theta\in\Theta^2$ such that
+\[
+\langle\theta,\pair(r)\rangle<\langle\theta,\pair(r')\rangle\qquad\text{for every } r'\in R_i\text{ with } S_{r'}=S,\ r'\ne r.
+\]
+In particular, $\pair(r)$ is a vertex of the lower-left convex hull $\operatorname{conv}P(S)+\R^2_{\ge0}$, and the slope of a supporting line at this vertex corresponds to a ratio $b/a$ in $[\underline\beta/\overline\alpha,\ \overline\beta/\underline\alpha]$. The same holds in Part~I with the ratio range $[\thl/\kappa,\ \thu/\kappa]$.
+\end{proposition}
+\begin{proof}
+Take $\theta$ with $\mu_r(\theta)>0$. Every other route $r'$ with bundle $S$ is a substitute of $r$ with $q(S\setminus S_{r'})=0$, so $c_{r'}(\theta)\ge E_r(\theta)>c_r(\theta)$, which is the displayed inequality. A point that is the unique minimiser of a linear function with positive weights over a finite set is a vertex of the convex hull of that set and of the set obtained by adding $\R^2_{\ge0}$. The direction $\theta=(a,b)$ has ratio $b/a\in[\underline\beta/\overline\alpha,\overline\beta/\underline\alpha]$ because $a\in A$ and $b\in B$.
+\end{proof}
+
+The condition is necessary but not sufficient, because it ignores the fixed fleet. It can be checked for each bundle by sorting the pairs of the bundle and computing their lower convex hull, which takes $O(k\log k)$ time for $k$ routes, before any linear programme is solved. Deleting the routes that fail it is safe: they lie outside $\Ks_i(\Theta^2)$, and any pool between $\Ks(\Theta^2)$ and $R$ has the same optimal values by Theorem~\ref{t:p2-frontier}\ref{t:p2_a}. Since $[\thl/\kappa,\thu/\kappa]\subseteq[\underline\beta/\overline\alpha,\overline\beta/\underline\alpha]$ for $\kappa\in A$, the two-dimensional frontier can keep more alternatives of the same bundle than the frontier of Part~I.
+
+\subsection{An illustration}
+\label{sec:p2-example}
+
+\begin{example}[A route needed only when per-kilometre costs differ]\label{ex:p2}
+A gigworker $g$ faces two orders with $q_{o_1}=13$ and $q_{o_2}=45$ USD, and $\Theta^2=[0.38,0.68]\times[18,25]$ as in Table~\ref{tab:p2-param}. Her pool, given as (bundle, $L$ in km, $W$ in hours), is
+\[
+\begin{aligned}
+&r_a:\ \{o_1\},\ (12,\ 0.60);\qquad r_b:\ \{o_2\},\ (16,\ 0.80);\\
+&r_c:\ \{o_1,o_2\},\ (22,\ 1.20);\qquad r_d:\ \{o_1,o_2\},\ (34,\ 0.90);\qquad r_e:\ \{o_1,o_2\},\ (21.8,\ 1.25).
+\end{aligned}
+\]
+Route $r_d$ is longer but faster than $r_c$, and $r_e$ is slightly shorter but slower. For route $r_c$, the five substitutes give
+\[
+\begin{aligned}
+\mu_{r_c}(a,b)=\min\bigl\{&\underbrace{12a-0.30b}_{r_d},\ \underbrace{-0.2a+0.05b}_{r_e},\\
+&\underbrace{13-6a-0.40b}_{r_b+\mathrm{FD}(o_1)},\ \underbrace{45-10a-0.60b}_{r_a+\mathrm{FD}(o_2)},\ \underbrace{58-22a-1.20b}_{\text{idle}}\bigr\}.
+\end{aligned}
+\]
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \emph{Part~I.} On the slice $a=\kappa=0.45$, the first term is $5.4-0.3b\le0$ for $b\ge18$, so $\mu_{r_c}(0.45,b)\le0$ on $B$ and $r_c\notin\Ks_g(\{0.45\}\times B)$.
+\item \emph{Part~II.} $\mathrm{LP}(r_c)$ has the optimal solution $(a,b)=(0.605,\,21.09)$ with value $0.93$ USD, at the point inside $\Theta^2$ where the planes of $r_d$, $r_e$ and $r_b$ + FD meet (the third case of Lemma~\ref{l:planes}\ref{l:planes_vertex}). Hence $r_c\in\Ks_g(\Theta^2)$: a driver whose cost per kilometre is about 0.6 USD/km needs $r_c$, although a driver with the reference cost of 0.45 USD/km never does.
+\item \emph{Other routes.} $\mathrm{LP}(r_b)$ and $\mathrm{LP}(r_d)$ have values $24.52$ and $2.94$, so both routes are kept. $\mathrm{LP}(r_a)$ has value $-2.36$, because the fixed fleet serves $o_1$ for 13 USD. Route $r_e$ is cheaper than $r_c$ only when $b/a<4$, far outside the ratio range $[26.5,\,65.8]$ of Proposition~\ref{p:p2-hull}; the convex-hull test rejects it without solving its linear programme, and indeed $\mathrm{LP}(r_e)$ has value $-0.76$.
+\end{itemize}
+\end{example}
+
+Figure~\ref{fig:margin2d} is the two-dimensional counterpart of Figure~\ref{fig:envelope}. Panel~(a) shows the margin $\mu_{r_c}$ as a surface over the type rectangle: it is a concave roof made of flat faces, positive only on a part of the rectangle that the slice of Part~I misses. Panel~(b) shows the same rectangle from above, divided into the three regions in which $r_d$, $r_e$ or $r_b$ with the fixed fleet attains the envelope. The maximum lies at the common vertex of the three regions, as predicted by the vertex principle; in Part~I the corresponding point was a breakpoint of the envelope on an interval.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_margin2d.pdf}
+% TikZ/pgfplots source: figures/fig_margin2d_source.tex
+\caption{Two-dimensional margin of route $r_c$ in Example~\ref{ex:p2}. (a)~The margin is a concave surface made of planar faces; green faces are positive. The red curve is the slice $a=\kappa=0.45$ of Part~I, on which the margin never becomes positive. (b)~The type rectangle seen from above: each coloured region is the set of types at which one substitute attains the envelope; the hatched polygon is where $\mu_{r_c}>0$. The maximum lies at the vertex where the three regions meet.}
+\label{fig:margin2d}
+\end{figure}
+
+\subsection{Summary of Part II and more cost components}
+\label{sec:p2-summary}
+
+Table~\ref{tab:p2-compare} compares the two settings. Route generation, the safety argument and the minimality argument carry over; what changes is the membership test, which moves from scanning breakpoints on an interval to a linear programme over a rectangle, and the size of the frontier, which can only grow.
+
+\begin{table}[htbp]
+\centering
+\caption{One and two private cost parameters}
+\label{tab:p2-compare}
+\small
+\begin{tabular}{P{3.1cm}P{5.0cm}P{5.3cm}}
+\toprule
+ & Part I: one parameter & Part II: two parameters\\
+\midrule
+Private type & value of time $\theta_i$ & $(\alpha_i,\beta_i)$, cost per km and per hour\\
+Route cost & $K_r+bW_r$, a line & $aL_r+bW_r$, a plane\\
+Route generation & Algorithm~\ref{algo:dom} & unchanged (Proposition~\ref{p:p2-dom})\\
+Margin $\mu_r$ & concave, piecewise linear in $b$ & concave, piecewise linear in $(a,b)$\\
+Membership test & endpoints and breakpoints (Algorithm~\ref{algo:frontier}) & LP in three variables, or vertices of the envelope (Algorithm~\ref{algo:frontier2d})\\
+Safety and minimality & Theorem~\ref{t:frontier} & Theorem~\ref{t:p2-frontier}\\
+Pool size & $\Ks_i(\{\kappa\}\times B)$ & $\Ks_i(\Theta^2)\supseteq\Ks_i(\{\kappa\}\times B)$\\
+Truthfulness & fixed-range VCG & fixed-range VCG (Proposition~\ref{p:p2-dsic})\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[More than two cost components]\label{r:p2-more}
+Nothing in this part depends on there being exactly two parameters. If a route has $d$ public cost components $\varphi_r\in\R^d_{\ge0}$, for example distance, time and the number of stops, and the driver privately prices them by $\theta_i\in\R^d_{\ge0}$, then $c_r(\theta)=\langle\theta,\varphi_r\rangle$, the frontier test is a linear programme in $d+1$ variables, and the proofs of Lemmas~\ref{l:p2-substitute}--\ref{l:p2-margin} go through with discs replaced by balls and lines by hyperplanes. Route generation then needs a label dominance test on all $d$ components, which keeps more labels. Part~III states this general version for type domains that need not be boxes.
+\end{remark}

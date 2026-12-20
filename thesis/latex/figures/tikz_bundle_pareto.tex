@@ -1,0 +1,38 @@
+% One bundle with four feasible routes: Pareto pairs (K,W) and cost lines K+bW.
+% r4 is dominated by r2.
+\begin{tikzpicture}[font=\small]
+\begin{axis}[
+  name=left, width=0.45\linewidth, height=5.6cm,
+  xmin=0, xmax=20, ymin=0, ymax=1.2,
+  xlabel={$K_r$ (USD)}, ylabel={$W_r$ (h)},
+  title={(a) Pairs of the routes of one bundle},
+  title style={font=\small}, label style={font=\small}, tick label style={font=\footnotesize},
+  axis lines=left, clip=false]
+  \addplot[black!45, dashed, thin] coordinates {(4,1.2) (4,1.0) (11.2,1.0) (11.2,0.6) (16.2,0.6) (16.2,0.4) (20,0.4)};
+  \addplot[only marks, mark=*, mark size=2.4pt, blue!70!black] coordinates {(4,1.0) (11.2,0.6) (16.2,0.4)};
+  \addplot[only marks, mark=o, mark size=2.6pt, red!75!black, thick] coordinates {(13,0.9)};
+  \node[anchor=south west, font=\footnotesize] at (axis cs:4,1.0) {$r_1$};
+  \node[anchor=south west, font=\footnotesize] at (axis cs:11.2,0.6) {$r_2$};
+  \node[anchor=south west, font=\footnotesize] at (axis cs:16.2,0.4) {$r_3$};
+  \node[anchor=west, font=\footnotesize, red!75!black, align=left] at (axis cs:13.5,0.95) {$r_4$, dominated\\by $r_2$};
+\end{axis}
+\begin{axis}[
+  at={(left.east)}, anchor=west, xshift=20mm,
+  width=0.45\linewidth, height=5.6cm,
+  xmin=12, xmax=31, ymin=14, ymax=42,
+  xlabel={report $b$ (USD/h)}, ylabel={cost $K_r+bW_r$ (USD)},
+  title={(b) Cost of each route as a function of $b$},
+  title style={font=\small}, label style={font=\small}, tick label style={font=\footnotesize},
+  axis lines=left, clip=false, legend style={font=\footnotesize, draw=none, fill=none, at={(0.02,0.98)}, anchor=north west}]
+  \fill[gray!15] (axis cs:18,14) rectangle (axis cs:25,42);
+  \node[font=\footnotesize, gray!60!black] at (axis cs:21.5,40.5) {$\Theta=[18,25]$};
+  \addplot[blue!70!black, very thick, domain=12:31, samples=2] {4+1.0*x};
+  \addplot[teal!70!black, very thick, domain=12:31, samples=2] {11.2+0.6*x};
+  \addplot[orange!85!black, very thick, domain=12:31, samples=2] {16.2+0.4*x};
+  \addplot[red!75!black, thick, dashed, domain=12:31, samples=2] {13+0.9*x};
+  \node[font=\footnotesize, blue!70!black, anchor=west] at (axis cs:31,35) {$r_1$};
+  \node[font=\footnotesize, teal!70!black, anchor=west] at (axis cs:31,30.6) {$r_2$};
+  \node[font=\footnotesize, orange!85!black, anchor=west] at (axis cs:31,27.4) {$r_3$};
+  \node[font=\footnotesize, red!75!black, anchor=west] at (axis cs:31,40.9) {$r_4$};
+\end{axis}
+\end{tikzpicture}

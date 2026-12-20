@@ -1,0 +1,52 @@
+\chapter{RESEARCH METHODOLOGY}
+\label{ch:methodology}
+
+\section{Approach}
+The research combines analytical modeling, algorithm development and
+computational experiments. First, a static auction model describes the
+drivers, routes, fixed-fleet option and payment rule. Second, mathematical
+arguments establish the properties of the report-independent route
+reduction. Third, locked experimental profiles are used to assess
+allocation outcomes, route-pool size, and computational behavior.
+
+\section{Experimental inputs and provenance}
+The core research-question instances are synthetic: coordinates, trip
+timing and other attributes are generated according to the project's
+parameter profile. They are not resampled coordinates from the Mendeley
+benchmark. The baseline core profile uses an $8\times8$ km region,
+Euclidean travel at 19.2 km/h, a distance coefficient of 0.45 currency
+units/km, four minutes of service per stop, 120-minute time windows and a
+bundle cap of three. The public value-of-time interval is $[18,25]$.
+The occasional-driver detour allowance is 23 minutes. The outside-option
+price for distance $d$ km is
+$q(d)=9.75+0.466\max(0,d-8.05)$.
+
+The target alignment parameter influences generated spatial and temporal
+characteristics; it is a generation control rather than a measured
+realized overlap or an isolated causal treatment. In particular, target
+levels 0.1 and 0.3 share generator controls, so differences between their
+samples should not be interpreted as a clean effect of changing that
+parameter alone.
+
+The separate Li--Zhang comparison uses the documented public benchmark
+and implementation choices described in its own results package. This
+provenance differs from the synthetic core. Results from those two
+experimental settings should not be pooled or attributed to the same
+location data.
+
+\section{Evaluation and reproducibility}
+The core route-pool comparison uses 600 records with 25 replications per
+cell over the specified order counts, workforce sizes and alignment
+levels. Other research-question blocks and the scale study have their own
+coverage; repeated use of a generated instance across blocks does not
+create independent observations. The plotted savings are paired
+instance-level cost differences divided by the comparator cost. A
+percentile bootstrap over paired instances gives the displayed 95\%
+intervals.
+
+The project record identifies locked configurations, raw outputs,
+analysis scripts, machine information and reproduction packages. New
+figures in this thesis are generated from the stored core records and
+their source hashes are recorded with the figure data. The scale
+experiments are reported over completed feasible runs rather than
+silently treating missing or failed runs as zero.

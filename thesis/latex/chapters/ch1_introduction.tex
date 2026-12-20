@@ -1,0 +1,100 @@
+% =====================================================================
+\chapter{INTRODUCTION}
+\label{ch:intro}
+% =====================================================================
+
+\section{Background}
+\label{sec:background}
+
+The last mile is widely regarded as the most expensive and least efficient part of a parcel's journey \citep{boysen2021lastmile}, and growing online shopping adds to the pressure: U.S.\ retail e-commerce sales grew by 12.2\% year on year.\footnote{Second quarter of 2026 compared with the second quarter of 2025, seasonally adjusted. U.S. Census Bureau, \emph{Quarterly Retail E-Commerce Sales: Second Quarter 2026}, release CB26-133, 18 August 2026, \url{https://www.census.gov/retail/mrts/www/data/pdf/ec_current.pdf} (accessed 18 November 2026).} One response is \emph{crowdshipping}, in which a platform hands orders to independent drivers paid per task, whose capacity and costs it does not control \citep{alnaggar2021crowdsourced,savelsbergh2022challenges,savelsbergh2024update,mohri2023crowdshipping}.
+
+This thesis considers three sources of capacity: a \emph{fixed-price delivery option} (FD) with a public price; \emph{gigworkers} (GW), whose routes end at their last delivery; and \emph{occasional drivers} (OD), who deliver along a personal trip within a detour limit \citep{archetti2016occasional,arslan2019crowdsourced,luy2024hybrid,li2026auction}.
+
+A driver's \emph{value of time} and cost per kilometre are private, and a platform that pays what drivers claim invites them to overstate. Auctions address this \citep{chen2023truthful,zou2023mechanisms,li2026auction}; in particular, the Vickrey--Clarke--Groves (VCG) mechanism \citep{vickrey1961counterspeculation,clarke1971multipart,groves1973incentives} makes reporting the true cost each driver's best action \citep{nisan2007agt}.
+
+\section{Problem Statement}
+\label{sec:problem}
+
+\subsection{The need for a route pool fixed before bidding}
+
+For VCG to remain truthful, the set of routes among which the platform chooses must be fixed \emph{before} any report is seen, and every optimisation must be solved exactly \citep{nisan2007computationally}. If the platform let the reports influence which routes are generated, for example through column generation, whose pricing step depends on the reported costs, a driver could change the set of available routes by changing her report, and truthfulness would no longer be guaranteed.
+
+\subsection{The pool is the bottleneck}
+
+The price of this requirement is the size of the route pool. Payments depend on the optimal allocation cost and on the optimal costs with each winner removed, so the allocation problem must be solved repeatedly \citep{rothkopf2007thirteen,li2026auction}. Constructing the route pools can itself be expensive, and their size affects every one of these problems \citep{arslan2019crowdsourced,mancini2022bundle}. A gigworker has no destination that limits her routes, so with $n$ orders and at most $B$ orders per route she may have up to $\sum_{k=1}^{B}\binom nk$ bundles, a number that grows as $n^B$, and several routes per bundle. Moreover, routes serving the same orders may differ in distance and time, so which of them is cheapest depends on the driver's reported cost parameters, which are unknown when the pool is built.
+
+Removing routes is not straightforward either. A rule that reads the reports changes the allocation range and can destroy truthfulness. A rule that reasons about \emph{other} drivers must, in the worst case, solve the allocation problem itself, which is computationally hard. What remains are \emph{local} rules, which look only at the pruned driver's own routes and the public fixed-fleet prices, and decide before bidding.
+
+\subsection{Research questions}
+
+The thesis asks how far a driver's route pool can be reduced before reports are collected, using only that driver's own data and the public fixed-fleet prices, without changing the optimal values of the allocation problem and of every driver-removal problem for any admissible report. We study this question theoretically for drivers with one and with two private parameters, and empirically by measuring how much the reduced pools shorten computation compared with published procedures.
+
+\section{Objectives of the Study}
+\label{sec:objectives}
+
+\subsection{Objectives}
+
+The general objective is to design, analyse and evaluate a truthful procurement mechanism in which gigworkers and occasional drivers bid for platform-generated routes, with a fixed-price delivery option, and to characterise how far its route pool can be reduced before bidding. Specifically, the thesis formulates the mechanism with route costs, winner determination and Clarke-pivot payments; develops a route-generation algorithm with label dominance that is valid for every admissible report; characterises the smallest safe local pool for one and for two private parameters; and implements the pipeline and evaluates it on synthetic and real-road instances against published procedures.
+
+\subsection{Beneficiaries and expected outputs}
+
+\emph{Delivery platforms} obtain a procurement procedure that stays exact when the crowd is competitive, and a way to shrink the allocation problems before bidding without changing any outcome. \emph{Drivers} can report truthfully without strategic reasoning, and a winner is never paid less than her reported cost. \emph{Researchers} obtain a provably safe and minimal way to reduce route pools in set-partitioning auctions with a priced outside option. The expected outputs are a three-stage pipeline (route generation with pruning, winner determination, payments), theorems on the safety and minimality of the pruning, and a computational study.
+
+\subsection{Expected scientific contributions}
+
+\emph{Contribution 1: a safe and minimal route-pool reduction.} With one private parameter, the value of time, the thesis defines a local frontier of each driver's routes. Pruning to it changes no optimal value, no smaller pool is safe for a rule that reads only local data, and it can be computed inside route generation. Its size can still grow as $n^B$ in the worst case.
+
+\emph{Contribution 2: extension to two private parameters.} When each driver also holds a private cost per kilometre, the same guarantees hold and the frontier test becomes a small linear programme. Pruning with a fixed cost per kilometre is then unsafe.
+
+\emph{Contribution 3: a computational study.} Synthetic pickup-and-delivery instances with time windows and Atlanta road data show how much the pruning shortens the time after bidding, and compare the exact mechanism with a published greedy one \citep{li2026auction}.
+
+The incentive property itself is classical, since the mechanism is exact VCG on a range fixed before bidding, and the distinction between the two driver classes follows \citet{luy2024hybrid}.
+
+\subsection{Design requirements}
+
+The mechanism and its implementation must satisfy the requirements in Table~\ref{tab:requirements}. Requirements R1--R7 are correctness requirements that the design must meet exactly; R8 and R9 are practical requirements.
+
+\begin{table}[htbp]
+\centering
+\caption{Design requirements of the procurement system}
+\label{tab:requirements}
+\small
+\begin{tabular}{P{0.8cm}P{3.6cm}P{9.6cm}}
+\toprule
+No. & Requirement & Description\\
+\midrule
+R1 & Truthfulness (DSIC) & Reporting the true cost parameters is a dominant strategy for every driver of both classes.\\
+R2 & Individual rationality & A winner is paid at least her reported cost; a driver who receives no route is paid nothing.\\
+R3 & Service coverage & Every order is served exactly once, by one selected route or by the fixed-price option.\\
+R4 & Exactness & Every winner-determination and driver-removal problem is solved to proven optimality.\\
+R5 & Report independence & No step before report collection reads a report; the pool is fixed before bidding.\\
+R6 & Deterministic tie-breaking & Ties among optimal solutions are broken by a rule that does not depend on reports.\\
+R7 & Safe pruning & Pruning preserves the optimal values of the allocation and driver-removal problems; payments also agree under compatible tie-breaking.\\
+R8 & Computational assessment & Measure pool sizes and running times on the specified instances, reporting the hardware.\\
+R9 & Reproducibility & Parameters are taken from published sources and fixed before the main runs; results of different pools and methods are cross-checked.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Scope and Limitation}
+\label{sec:scope}
+
+\subsection{Scope}
+
+\paragraph{Problem setting.} The study considers a single, static and deterministic dispatch session: all orders and drivers are known when the session opens, travel times are deterministic, and the mechanism is run once. Every order must be served, by a driver or by the fixed-price option; each driver receives at most one route; and routes carry at most $B$ orders. Routes are pickup-and-delivery routes with time windows, service times and capacity.
+
+\paragraph{Instances and data.} The computational study (Chapter~\ref{ch:results}) uses two sets of instances. The synthetic instances have $m$ drivers and $n$ orders with $(m,n)\in\{(20,40),(40,40),(40,80),(80,80),(80,160)\}$, half gigworkers and half occasional drivers, on an $8\times8$ km area, with a speed of 19.2 km/h and 4 minutes of service per stop \citep{reyes2018meal}, a distance cost of $\kappa=0.45$ USD/km from the IRS 2026 mileage rate, time-cost rates $\theta_i\sim U[18,25]$ USD/h with $\Theta=[18,25]$ \citep{li2026auction}, a 23-minute detour limit \citep{le2019crowd}, and a fixed-fleet price based on DoorDash Drive pricing. The Atlanta instances follow the setting of \citet{li2026auction} on the public data of \citet{behrend2018data}, with occasional drivers only. Each setting has 30 inputs.
+
+\paragraph{Tools.} The experiments of Part~I use Python~3.7 and CPLEX~12.10 with one thread per mixed-integer programme on a workstation with two Intel Xeon Silver 4516Y+ processors and 256 GB of memory. The frontier tests of Part~II are written in Python~3.13, with their linear programmes solved by HiGHS; the post-bid problems use the same CPLEX models (Section~\ref{sec:sd-impl}).
+
+\subsection{Main assumptions}
+
+The procurement is static, deterministic and held in a single session. Every order is served exactly once, by one route or by the fixed-price option, which has no capacity limit and charges a public price $q_o$ per order. Each driver receives at most one route, and the allocation range (bundle cap, route generation and pruning) is fixed before reports are collected. A driver's cost is affine in her private parameters, $K_r+\theta_iW_r$ with one parameter (Part~I) and $\alpha_iL_r+\beta_iW_r$ with two (Part~II). Occasional drivers' destinations and detour allowances are public or committed before the session, and travel distances and times satisfy the triangle inequality, with early arrivals waiting.
+
+\subsection{Limitations}
+
+The synthetic instances are generated, and the Atlanta instances contain occasional drivers only and, except in one sensitivity test, no time windows. Only cost parameters are private, while feasibility data of routes are public, and the pruning guarantees cover reports inside the announced domain. The computational study of Part~I is complete, whereas Part~II is tested on the synthetic instances only, and the safety of its frontier is compared with the full pool at the two smaller cells (Section~\ref{sec:exp-p23}). Online arrivals, stochastic travel times, budget balance, collusion, false-name bids and fairness are outside the scope of the thesis.
+
+\section{Structure of the Thesis}
+
+Chapter~\ref{ch:related} introduces the theoretical foundations and reviews the literature. Chapter~\ref{ch:method} compares the candidate methods, selects the approach and presents the proposed system, including its flowchart and the overall algorithm. Chapter~\ref{ch:solution} formulates the model and develops the theory in two parts: one private parameter (Part~I) and two private parameters (Part~II); it also solves a small example by hand and describes the implementation. Chapter~\ref{ch:results} reports the computational study, and Chapter~\ref{ch:conclusions} concludes. Appendix~\ref{app:supp} contains additional computational results.

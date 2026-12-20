@@ -1,0 +1,56 @@
+\chapter{LITERATURE REVIEW}
+\label{ch:literature}
+
+\section{Crowdsourced delivery and hybrid workforces}
+Crowdsourced delivery uses drivers who are not necessarily employees of a
+dedicated fleet. Reviews describe both the operational opportunities and
+the difficulty of coordinating uncertain, heterogeneous capacity
+\citep{alnaggar2021crowdsourced,boysen2021lastmile}. In the vehicle routing
+problem with occasional drivers, personal trips and acceptable detours
+restrict which orders can be served \citep{archetti2016vrpod}. A hybrid
+workforce introduces a second type of capacity: gigworkers who can
+undertake delivery work without a fixed personal destination
+\citep{luy2024workforce}.
+
+The distinction matters in the model developed here. An occasional
+driver's cost is incremental to a baseline personal trip, whereas a
+gigworker's cost is computed over the delivery route. Both may serve a
+bundle of orders, and orders not assigned to either group use a fixed-fleet
+outside option.
+
+\section{Pickup and delivery with time windows}
+The pickup-and-delivery problem with time windows combines precedence
+constraints with time-feasible routing. Labeling approaches represent
+partial routes by a state and compare labels to avoid extending routes
+that cannot improve a solution \citep{dumas1991pickup}. For a mechanism
+that constructs routes before reports are known, a single scalar cost
+cannot represent all possible values of time. This thesis instead tracks
+distance-cost and time coefficients and only applies dominance when a
+common continuation preserves the bundle and is no worse in both
+coefficients.
+
+\section{Auction allocation and incentives}
+Combinatorial procurement allows a driver's offer to depend on a bundle
+of orders. Li and Zhang study auction-based order allocation and payment
+in crowdshipping \citep{li2026auction}. Their setting and algorithm are
+useful points of comparison, but the present study has its own hybrid
+workforce and route construction. The related baseline is independently
+implemented from the publication and available appendix; it should not be
+described as the authors' released source code.
+
+VCG mechanisms connect an exact welfare or cost optimization to payments
+based on the externality imposed by an agent. The computational range
+matters: optimization over a range fixed independently of bids supports the
+maximal-in-range incentive argument, while arbitrary report-dependent
+pruning can invalidate it \citep{nisan2007computationally}. The question
+of whether a reduced range preserves the full-range objective and
+payments is distinct from truthfulness within the reduced range.
+
+\section{Research position}
+The proposed approach combines route generation with a local
+outside-option comparison. Its frontier is determined from public
+information and the announced report interval. The analysis makes explicit
+the assumptions behind preservation of optimal values, the conditions
+under which allocations and payments agree, and the distinction between
+the abstract route-pool class used for the locality converse and physically
+realizable routing instances.

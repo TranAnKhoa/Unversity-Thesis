@@ -1,0 +1,594 @@
+% =====================================================================
+\chapter{SOLUTION DEVELOPMENT}
+\label{ch:solution}
+% =====================================================================
+
+This chapter develops the solution selected in Chapter~\ref{ch:method}. Section~\ref{sec:model} formulates the mathematical model of the mechanism. The theoretical contributions are organised in three parts. Part~I (Section~\ref{sec:part1}) treats the main setting, in which each driver has one private parameter, her value of time; it contains the complete analysis of route generation and the local pruning frontier. Part~II (Section~\ref{sec:part2}) lets each driver also hold a private cost per kilometre, so that her type has two dimensions, and extends the frontier and its guarantees to this setting. Part~III (Section~\ref{sec:part3}) asks what happens when the announced report domain is not a closed interval or box. The remaining sections solve a small example by hand, describe the implementation and compare alternative solutions under feasibility constraints and standards.
+
+\section{Model / Prototype Solution}
+\label{sec:model}\label{sec:preliminaries}
+This section identifies the components and parameters of the system and formulates the mathematical model of the mechanism. Table~\ref{tab:psp_notation} summarizes the main notation of Parts~I--III; the full list is in the List of Symbols. In the following subsections, we describe the auction environment, define feasible routes and their costs, and state the winner-determination problem and the payment rule.
+
+\begin{table}[htbp]
+\centering
+\caption{Main notations}
+\label{tab:psp_notation}
+\small
+\begin{tabular}{@{}p{0.27\linewidth}p{0.66\linewidth}@{}}
+\toprule
+Symbol & Meaning\\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Auction environment:}}\\
+\midrule
+$O$, $N$ & Sets of orders and strategic drivers\\
+$\mathcal G$, $\mathcal D$ & Sets of gigworkers and occasional drivers\\
+$B$ & Maximum number of orders per route\\
+$\Theta$ & Admissible interval for reported time-cost rates\\
+$\theta_i$ & True time-cost rate of driver $i$ (currency/hour)\\
+$b_i$ & Reported time-cost rate of driver $i$ (currency/hour)\\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Routes and route costs:}}\\
+\midrule
+$p_o$, $d_o$ & Pickup and delivery stops of order $o$\\
+$d(u,v)$, $\tau(u,v)$ & Travel distance (km) and travel time (min) between $u$ and $v$\\
+$[e_v,l_v]$, $s_v$ & Time window and service time (min) at stop $v$\\
+$v_{0i}$, $t_{0i}$ & Origin and departure time of driver $i$\\
+$\bar t_i$ & Availability deadline of gigworker $i$\\
+$h_i$, $\delta_i$ & Personal destination and detour-time allowance (min) of occasional driver $i$\\
+$\kappa$ & Public cost per kilometre (Part I)\\
+$\alpha_i$, $a_i$ & True and reported cost per kilometre of driver $i$ (Part II)\\
+$L_r$ & Distance (km) of route $r$ that is charged to the driver\\
+$S_r$ & Bundle of orders served by route $r$\\
+$K_r$, $W_r$ & Public distance-related cost and delivery-related time (hours) of route $r$\\
+$\mathrm{pair}(r)$ & Pair $(K_r,W_r)$ of route $r$\\
+$c_r(b_i)$ & Reported total cost of route $r$ for driver $i$\\
+$\mathbf0_i$ & Idle option of driver $i$: no route is assigned and no order is served\\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Winner determination and payments:}}\\
+\midrule
+$\mathcal A(R)$ & Set of feasible allocations\\
+$\rho^*$ & Selected optimal allocation\\
+$V(R;b)$, $V_{-i}(R;b_{-i})$ & Optimal procurement costs with all drivers and without driver $i$\\
+$p_i$, $u_i$ & Payment to and utility of driver $i$\\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Route pruning:}}\\
+\midrule
+$F_i$, $R_i$ & Feasible route pool and same-bundle Pareto route pool\\
+$\mathcal K_i^\star$ & Local frontier (pruned route pool) of driver $i$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Auction environment}
+
+We consider a static crowdshipping setting in which a platform procures
+delivery services from strategic drivers for a finite set $O$ of orders. The strategic drivers
+include two disjoint sets: gigworkers (GW), $\mathcal G$, and occasional
+drivers (OD), $\mathcal D$, with $N=\mathcal G\cup\mathcal D$.
+As in \citet{li2026auction}, an OD incorporates deliveries into a personal
+trip toward a pre-committed destination, subject to a detour-time budget.
+We additionally consider GWs, who perform deliveries during their
+availability periods without a pre-committed personal destination
+\citep{luy2024hybrid}.
+Each driver can be assigned at most one route serving at most $B$ orders.
+Orders not assigned to strategic drivers are served by a \textbf{fixed-price
+delivery option (FD)}.
+
+
+
+The FD option is always available at public per-order prices
+$q_o\ge0$, analogous to the fixed-price backup option in
+\citet{li2026auction}. Its cost is additive:
+\begin{equation}
+q(A):=\sum_{o\in A}q_o
+\quad\text{for any subsets of orders } A\subseteq O.
+\label{eq:psp_fd}
+\end{equation}
+The FD service is modeled as a delivery option available for each order
+at a given price; its vehicle routing and fleet scheduling decisions
+are outside the scope of the model.
+
+Before bidding, the platform announces an admissible interval for reported time-cost rates
+$\Theta=[\underline\theta,\overline\theta]$, where
+$0\le\underline\theta<\overline\theta$.
+Driver $i\in N$ has a private time-cost rate (value of time)
+$\theta_i\in\Theta$, expressed in currency per hour, and reports
+$b_i\in\Theta$. The reported rate is used to construct route costs,
+as in the bid construction based on the value of time (VOT) in \citet{li2026auction}.
+Origins, travel data, time windows, OD destinations, detour limits,
+and distance-cost coefficients are public and fixed before bidding.
+In Part~I (Section~\ref{sec:part1}) only the value of time is private. Part~II (Section~\ref{sec:part2}) also makes the cost per kilometre private, and Part~III (Section~\ref{sec:part3}) relaxes the assumption that $\Theta$ is a closed interval.
+
+\subsection{Feasible routes and route costs}
+
+Each order $o\in O$ has a pickup stop $p_o$ and a delivery stop $d_o$.
+Between locations $u$ and $v$, travel distance $d(u,v)$ (km) and travel time
+$\tau(u,v)$ (min) are nonnegative. Both satisfy the triangle inequality
+stated in Assumption~\ref{a:standing}\ref{a:standing_metric}.
+At each stop $v$, service must start within $[e_v,l_v]$ and takes $s_v\ge0$ minutes.
+
+Driver $i$ departs from $v_0=v_{0i}$ at the fixed time $t_{0i}$ and visits
+service stops $v_1,\ldots,v_m$. Each selected order is picked up and delivered
+exactly once, with pickup preceding delivery \citep{dumas1991pickup}.
+Service starts as early as possible at each stop $v_k$, at time $a_k$,
+and ends at time $t_k$:
+\begin{equation}
+a_k=\max\{e_{v_k},\,t_{k-1}+\tau(v_{k-1},v_k)\},
+\qquad
+t_k=a_k+s_{v_k},
+\qquad
+t_0=t_{0i},
+\quad k=1,\ldots,m.
+\label{eq:psp_clock}
+\end{equation}
+A feasible route serves at most $B$ orders and satisfies $a_k\le l_{v_k}$
+at each service stop. A GW must complete service at the final delivery stop
+by the availability deadline $\bar t_i$. An OD continues to the personal
+destination $h_i$ and must arrive by $t_{0i}+\tau(v_{0i},h_i)+\delta_i$,
+where $\delta_i\ge0$ is the public detour-time allowance in minutes.
+
+Let $F_i$ be the finite set of feasible nonempty routes for driver $i$.
+For $r\in F_i$, let $S_r\subseteq O$ be the bundle of orders served, $L_i(r)$ the total
+distance travelled and $T_i(r)$ the time at which the route ends.
+For an OD, $L_i(r)$ includes the leg to $h_i$, and $T_i(r)$ is the arrival
+time there. With a common public cost per kilometre $\kappa\ge0$, define
+\begin{equation}
+\begin{aligned}
+K_r&=
+\begin{cases}
+\kappa L_i(r), & i\in\mathcal G,\\
+\kappa\bigl(L_i(r)-d(v_{0i},h_i)\bigr), & i\in\mathcal D,
+\end{cases}\\[2pt]
+W_r&=
+\begin{cases}
+\bigl(T_i(r)-t_{0i}\bigr)/60, & i\in\mathcal G,\\
+\bigl(T_i(r)-t_{0i}-\tau(v_{0i},h_i)\bigr)/60,
+& i\in\mathcal D.
+\end{cases}
+\end{aligned}
+\label{eq:psp_pair}
+\end{equation}
+Here $K_r$ is the distance cost and $W_r$ is the delivery time in hours.
+For an OD, both are measured relative to the direct personal trip.
+The triangle inequalities and nonnegative service and waiting times
+ensure $K_r,W_r\ge0$.
+Following the distance--time cost structure in \citet{alvarez2024time},
+we define the reported route cost as
+\begin{equation}
+c_r(b_i):=K_r+b_iW_r,
+\label{eq:psp_cost}
+\end{equation}
+and its true cost is $c_r(\theta_i)$.
+The idle option $\mathbf0_i$ has
+$S_{\mathbf0_i}=\varnothing$,
+$K_{\mathbf0_i}=W_{\mathbf0_i}=0$, and
+$c_{\mathbf0_i}(b_i)=0$ for every $b_i\in\Theta$.
+
+Within each fixed bundle, we apply standard bicriterion Pareto dominance
+\citep[see, e.g.,][]{skriver2000bicriterion}: route $r'$ dominates route $r$
+if $K_{r'}\leq K_r$ and $W_{r'}\leq W_r$, with at least one strict
+inequality. The pool $R_i\subseteq F_i$ contains one representative for each distinct
+nondominated pair within each bundle, chosen independently of reports.
+
+\subsection{Winner determination and payments}
+
+For $R=(R_i)_{i\in N}$, let $\mathcal A(R)$ be the set of allocations
+$\rho=(\rho_i)_{i\in N}$ with $\rho_i\in R_i\cup\{\mathbf0_i\}$ and pairwise
+disjoint served bundles. Remaining orders are assigned to FD.
+At the report profile $b=(b_i)_{i\in N}\in\Theta^N$, define
+$x_{ir}=1$ if route $r\in R_i$ is selected for driver $i$, and
+$z_o=1$ if order $o$ is assigned to FD; both variables are zero
+otherwise. The winner-determination problem (WDP) is the following
+set-partitioning model:
+\begin{subequations}\label{eq:psp_wdp}
+\begin{align}
+V(R;b)=\min_{x,z}\quad
+&\sum_{i\in N}\sum_{r\in R_i}(K_r+b_iW_r)x_{ir}
+ +\sum_{o\in O}q_o z_o
+\label{eq:psp_wdp_obj}\\
+\text{subject to}\quad
+&\sum_{i\in N}\sum_{\substack{r\in R_i:\,o\in S_r}}x_{ir}+z_o=1,
+&&o\in O,
+\label{eq:psp_wdp_cover}\\
+&\sum_{r\in R_i}x_{ir}\le 1,
+&&i\in N,
+\label{eq:psp_wdp_driver}\\
+&x_{ir}\in\{0,1\},
+&&i\in N,\ r\in R_i,
+\label{eq:psp_wdp_x}\\
+&z_o\in\{0,1\},
+&&o\in O.
+\label{eq:psp_wdp_z}
+\end{align}
+\end{subequations}
+The objective~\eqref{eq:psp_wdp_obj} minimizes reported route costs
+plus the fixed-fleet cost of the remaining orders.
+Constraints~\eqref{eq:psp_wdp_cover} assign each order exactly once,
+either to a crowd driver or to FD, while
+constraints~\eqref{eq:psp_wdp_driver} allow at most one route per driver.
+A driver with no selected route takes the idle option $\mathbf0_i$.
+Each route in $R_i$ already satisfies the routing and time-window
+requirements, so these do not need separate constraints in the WDP.
+The binary solutions correspond exactly to the allocations in
+$\mathcal A(R)$ and have the same costs.
+This route-bundle procurement formulation is related to
+\citet{li2026auction}. Setting all $x_{ir}=0$ and all $z_o=1$
+guarantees feasibility.
+
+For driver $i$, write $b_{-i}=(b_j)_{j\ne i}$ and let
+$V_{-i}(R;b_{-i})$ be the optimal procurement cost with driver $i$
+excluded and all other route pools unchanged. This value is obtained
+from model~\eqref{eq:psp_wdp} by fixing $x_{ir}=0$ for all $r\in R_i$;
+the FD options remain available.
+If $\rho^*$ is a selected optimal allocation, the Clarke-pivot
+payment to driver $i$ is
+\begin{equation}
+p_i:=
+c_{\rho_i^*}(b_i)
++V_{-i}(R;b_{-i})-V(R;b),
+\label{eq:psp_pay}
+\end{equation}
+following the VCG principle
+\citep{clarke1971multipart,groves1973incentives}.
+
+For a report profile $b$, driver $i$ has quasi-linear utility
+$u_i(b;\theta_i)=p_i(b)-c_{\rho_i^*(b)}(\theta_i)$, with the idle cost normalized to zero.
+The mechanism is dominant-strategy incentive compatible (DSIC), or truthful, if
+\[
+u_i((\theta_i,b_{-i});\theta_i)
+\ge u_i((b_i,b_{-i});\theta_i)
+\]
+for every $i\in N$, $\theta_i,b_i\in\Theta$ and $b_{-i}\in\Theta^{N\setminus\{i\}}$.
+It is individually rational (IR) if truthful participation gives nonnegative utility:
+\[
+u_i((\theta_i,b_{-i});\theta_i)\ge0
+\]
+for every $i\in N$, $\theta_i\in\Theta$ and $b_{-i}\in\Theta^{N\setminus\{i\}}$.
+On a route pool fixed independently of reports, exact winner
+determination and exact driver-removal values yield dominant-strategy
+truthfulness and individual rationality
+\citep{nisan2007computationally}.
+For fixed $b_{-i}$, the Clarke-pivot rule makes driver $i$'s utility equal to the cost without $i$ minus the cost of the selected allocation, evaluated using $i$'s true cost and the other drivers' reports.
+Truthful reporting minimizes that cost over the fixed allocation
+range, and the option of leaving driver $i$ idle ensures
+nonnegative truthful utility.
+Whether pruning preserves the full-pool allocation and payments
+is a separate question addressed below, including the required
+tie-breaking conditions.
+
+
+\FloatBarrier
+\input{chapters/ch4_part1_single}
+
+\FloatBarrier
+\input{chapters/ch4_part2_multi}
+
+\FloatBarrier
+\input{chapters/ch4_part3_domains}
+
+\FloatBarrier
+\section{A Small Numerical Solution}
+\label{sec:sd-example}
+
+This section runs the complete procedure of Part~I by hand on a small instance with
+four orders, two gigworkers and two occasional drivers. All numbers are illustrative; the listed route coefficients form a
+small abstract pool rather than a fully specified spatial instance.
+The allocation and counterfactual values were independently checked
+by exhaustive enumeration of that listed pool.
+
+\paragraph{Input.} The bundle cap is $B=2$, the distance coefficient is
+$\kappa=0.5$ for every driver, the speed is 20\,km/h, every driver has
+capacity 2, and the report domain is $\Theta=[18,25]$.
+Table~\ref{tab:ex-input} lists the orders and drivers. The true values of
+time are private; the platform never sees them.
+
+\begin{table}[t]
+\centering
+\caption{Input of the numerical example}
+\label{tab:ex-input}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc@{\hspace{0.8cm}}llccc}
+\toprule
+\multicolumn{4}{c}{Orders} & \multicolumn{5}{c}{Drivers}\\
+\cmidrule(r{0.6cm}){1-4}\cmidrule(l){5-9}
+Order & Pickup & Delivery & $q_o$ & Driver & Class & Direct trip & Detour & True $\theta_i$\\
+\midrule
+$o_1$ & $P_1$ & $D_1$ & 15 & $g_1$ & GW & -- & -- & 20\\
+$o_2$ & $P_2$ & $D_2$ & 45 & $g_2$ & GW & -- & -- & 24\\
+$o_3$ & $P_3$ & $D_3$ & 40 & $c_1$ & OD & 10 km / 30 min & 20 min & 18\\
+$o_4$ & $P_4$ & $D_4$ & 50 & $c_2$ & OD & 8 km / 24 min & 18 min & 22\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Step 1: illustrative route pool.} For a fully specified
+physical instance, Algorithm~A would determine the feasible sequences
+from the coordinates, windows and driver constraints. To make the auction
+calculation inspectable without prescribing a complete road network, this
+example starts from the nine public route alternatives in
+Table~\ref{tab:ex-pool}. The listed distances and times are illustrative
+coefficients; no claim is made that the omitted coordinates uniquely
+generate this exact pool. The remaining steps solve the auction on this
+explicitly stated range.
+
+\begin{table}[t]
+\centering
+\caption{Route pool of the numerical example and reported costs at the true values of time}
+\label{tab:ex-pool}
+\small
+\begin{tabular}{lllccccc}
+\toprule
+Route & Driver & Bundle & Distance & Time & $K$ & $W$ (h) & $c=K+\theta W$\\
+\midrule
+$r_1$ & $g_1$ & $\{o_1\}$ & 12 km & 36 min & 6.0 & 0.600 & 18.00\\
+$r_2$ & $g_1$ & $\{o_2\}$ & 16 km & 48 min & 8.0 & 0.800 & 24.00\\
+$r_3$ & $g_1$ & $\{o_1,o_2\}$ & 22 km & 72 min & 11.0 & 1.200 & 35.00\\
+$r_4$ & $g_2$ & $\{o_3\}$ & 10 km & 30 min & 5.0 & 0.500 & 17.00\\
+$r_5$ & $g_2$ & $\{o_4\}$ & 14 km & 42 min & 7.0 & 0.700 & 23.80\\
+$r_6$ & $g_2$ & $\{o_3,o_4\}$ & 20 km & 60 min & 10.0 & 1.000 & 34.00\\
+$r_7$ & $c_1$ & $\{o_2\}$ & 4 km (detour) & 15 min (detour) & 2.0 & 0.250 & 6.50\\
+$r_8$ & $c_1$ & $\{o_2,o_3\}$ & 6 km (detour) & 20 min (detour) & 3.0 & 0.333 & 9.00\\
+$r_9$ & $c_2$ & $\{o_4\}$ & 3 km (detour) & 15 min (detour) & 1.5 & 0.250 & 7.00\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Step 2: the local frontier.} For every route, the frontier
+compares its cost with the envelope $E_r$ of Definition~\ref{d:frontier} at the ends of
+$\Theta$ (all envelopes here are linear on $\Theta$, so the endpoints
+suffice). Table~\ref{tab:ex-frontier} gives the result. Only $r_1$ is
+deleted: serving $o_1$ costs $g_1$ at least $16.80$ at any admissible report,
+more than the FD price of 15. Route $r_3$ is kept although $r_1$ is deleted,
+because the bundle $\{o_1,o_2\}$ is cheaper than $r_2$ plus FD for $o_1$
+(margin 4.80 at $b=18$). This is the twin situation of Example~\ref{ex:twin}.
+
+\begin{table}[t]
+\centering
+\caption{Local frontier of the numerical example, $\Theta=[18,25]$}
+\label{tab:ex-frontier}
+\small
+\begin{tabular}{llcccccc}
+\toprule
+Route & $D(r)$ & $E_r(18)$ & $c_r(18)$ & $\mu_r(18)$ & $E_r(25)$ & $c_r(25)$ & In $\Kstar$?\\
+\midrule
+$r_1$ & $0$ & 15.00 & 16.80 & $-1.80$ & 15.00 & 21.00 & No\\
+$r_2$ & $0$ & 45.00 & 22.40 & 22.60 & 45.00 & 28.00 & Yes\\
+$r_3$ & $r_1,r_2,0$ & 37.40 & 32.60 & 4.80 & 43.00 & 41.00 & Yes\\
+$r_4$ & $0$ & 40.00 & 14.00 & 26.00 & 40.00 & 17.50 & Yes\\
+$r_5$ & $0$ & 50.00 & 19.60 & 30.40 & 50.00 & 24.50 & Yes\\
+$r_6$ & $r_4,r_5,0$ & 59.60 & 28.00 & 31.60 & 64.50 & 35.00 & Yes\\
+$r_7$ & $0$ & 45.00 & 6.50 & 38.50 & 45.00 & 8.25 & Yes\\
+$r_8$ & $r_7,0$ & 46.50 & 9.00 & 37.50 & 48.25 & 11.33 & Yes\\
+$r_9$ & $0$ & 50.00 & 6.00 & 44.00 & 50.00 & 7.75 & Yes\\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize $0$ denotes the idle route; $E_r(b)$ for $r_3$ is attained by $r_2$ plus FD for $o_1$, and for $r_6$ by $r_5$ plus FD for $o_3$.
+\end{table}
+
+\paragraph{Step 3: winner determination (Algorithm B).} With truthful
+reports, the optimal allocation gives $r_8=\{o_2,o_3\}$ to $c_1$ and
+$r_9=\{o_4\}$ to $c_2$, and sends $o_1$ to FD:
+\[
+V=9.00+7.00+15=31.00 .
+\]
+The second-best allocation costs 34.00: it adds $r_1$, so that $g_1$ serves
+$o_1$ at a reported cost of 18.00 instead of the FD price of 15. This is the
+route deleted by the frontier, and it is used only by a worse allocation.
+Both gigworkers lose. The same optimum is obtained on the pruned pool, as
+Theorem~\ref{t:frontier}\ref{t:frontier_a} guarantees.
+
+\paragraph{Step 4: payments (Algorithm C).} Each winner is removed in turn
+and the problem re-solved:
+\begin{align*}
+V_{-c_1}&=c_{r_3}+c_{r_4}+c_{r_9}=35.00+17.00+7.00=59.00,\\
+p_{c_1}&=c_{r_8}+V_{-c_1}-V=9.00+59.00-31.00=37.00,\\
+V_{-c_2}&=q_{o_1}+c_{r_8}+c_{r_5}=15+9.00+23.80=47.80,\\
+p_{c_2}&=c_{r_9}+V_{-c_2}-V=7.00+47.80-31.00=23.80.
+\end{align*}
+Without $c_1$, gigworker $g_1$ takes the bundle $\{o_1,o_2\}$ and $g_2$ takes
+$o_3$; without $c_2$, gigworker $g_2$ takes $o_4$. Table~\ref{tab:ex-money}
+summarises the financial outcome. The platform pays 75.80 in total, against
+150 if every order were sent to FD; the difference between payments and true
+costs, 44.80, is the information rent that buys truthfulness. All values,
+including the counterfactuals, are identical on the pruned pool.
+
+\begin{table}[t]
+\centering
+\caption{Financial outcome of the numerical example}
+\label{tab:ex-money}
+\small
+\begin{tabular}{lccccc}
+\toprule
+Driver & Route & True cost & $V_{-i}$ & Payment $p_i$ & Utility $p_i-C_i$\\
+\midrule
+$c_1$ & $r_8$ & 9.00 & 59.00 & 37.00 & 28.00\\
+$c_2$ & $r_9$ & 7.00 & 47.80 & 23.80 & 16.80\\
+$g_1$, $g_2$ & -- & -- & -- & 0 & 0\\
+\midrule
+\multicolumn{2}{l}{Optimal value $V$} & \multicolumn{4}{l}{31.00 (routes 16.00, FD 15.00)}\\
+\multicolumn{2}{l}{Total platform outlay} & \multicolumn{4}{l}{$37.00+23.80+15=75.80$ (all-FD: 150.00)}\\
+\multicolumn{2}{l}{Information rent} & \multicolumn{4}{l}{$28.00+16.80=44.80$}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Step 5: checking truthfulness.} Table~\ref{tab:ex-dsic} lets each
+driver misreport within $\Theta$. A winner who misreports keeps the same
+bundle, her payment does not change, and her utility does not change: the
+Clarke-pivot payment depends on her own report only through which bundle she
+wins. A loser who underbids to the lower end of $\Theta$ still loses. No
+driver gains by misreporting, as Corollary~\ref{c:vcg}\ref{c:vcg_ic} guarantees.
+
+\begin{table}[t]
+\centering
+\caption{Outcome of unilateral misreports in the numerical example}
+\label{tab:ex-dsic}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Driver & True $\theta_i$ & Report $b_i$ & Wins & $V$ & Payment & Utility (true)\\
+\midrule
+$c_1$ & 18 & 18 (truthful) & $r_8$ & 31.00 & 37.00 & 28.00\\
+$c_1$ & 18 & 18.5 & $r_8$ & 31.17 & 37.00 & 28.00\\
+$c_1$ & 18 & 25 & $r_8$ & 33.33 & 37.00 & 28.00\\
+$c_2$ & 22 & 22 (truthful) & $r_9$ & 31.00 & 23.80 & 16.80\\
+$c_2$ & 22 & 18 & $r_9$ & 30.00 & 23.80 & 16.80\\
+$c_2$ & 22 & 25 & $r_9$ & 31.75 & 23.80 & 16.80\\
+$g_1$ & 20 & 18 & -- & 31.00 & 0 & 0\\
+$g_2$ & 24 & 18 & -- & 31.00 & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\section{Implementation}
+\label{sec:sd-impl}
+
+The core pipeline is implemented in Python 3.7. Table~\ref{tab:modules}
+maps the reported components to the current code base.
+
+\begin{table}[t]
+\centering
+\caption{Implementation of the core components}
+\label{tab:modules}
+\small
+\begin{tabular}{P{3.7cm}P{6.6cm}P{4.0cm}}
+\toprule
+Component & Module (function) & Role\\
+\midrule
+Core instance generator & \texttt{rq\_instances.py}: \texttt{make\_rq1\_instance} & Locked generation profile\\
+Algorithm A & \texttt{algorithm\_a/generate.py}: \texttt{generate\_routes} & C5h; integrated completed-route frontier\\
+Reference Pareto pool & \texttt{algorithm\_a/generate.py}: \texttt{full\_pool} & Same-bundle reference $R$\\
+Winner determination & \texttt{hica.algorithm\_b.wdp.solve} & Exact CPLEX model\\
+Clarke-pivot payments & \texttt{hica.algorithm\_c.vcg.vcg} & Driver-removal re-solves\\
+Range audit helper & \texttt{hica.allocation\_range\_hash} & Additional bid-independence audit\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Solver settings and tie-breaking.} The sourced core used CPLEX
+12.10 with one solver thread and zero requested relative and absolute MIP
+gaps. The mathematical results assume exact optimization; numerical
+results are subject to solver tolerances. The core implementation accepts
+the CPLEX optimum and does not run a separate minimum-FD or lexicographic
+tie-breaking optimization.
+
+\paragraph{Bid independence.} The C5h generator takes public route data,
+prices and the public report interval, but does not take a driver's
+reported value of time. The additional range audit compares canonical
+signatures across bid profiles. This audit is a diagnostic, not a claim
+that a production platform has published a cryptographic commitment.
+
+\paragraph{Verification.} The implementation was checked against the theory on the instances of Chapter~\ref{ch:results}. On the synthetic instances, the pools $F$, $R$ and $\Ks$ gave the same objective and Clarke payments to within $10^{-6}$ on every instance on which they completed: 120 instances for all three pools and 150 instances for $R$ and $\Ks$. On the Atlanta instances, an audit of 1,322 pairs of method results found no mismatch in the identified base or driver-removal allocations, and objective values, payments and removal values differed by at most $6\times10^{-12}$ USD. These checks establish numerical agreement on the audited results; they are not a proof of exact arithmetic over the whole instance class, which is the role of the theorems in Sections~\ref{sec:part1}--\ref{sec:part3}.
+
+
+\section{Investigation of Alternative Solutions and the Improved Solution}
+\label{sec:sd-alternatives}
+
+The final design is the result of an iterative development in which each
+candidate was tested against brute force and either rejected or improved.
+Table~\ref{tab:history} summarises the development path.
+
+\begin{table}[t]
+\centering
+\caption{Development path of the solution}
+\label{tab:history}
+\small
+\begin{tabular}{P{0.8cm}P{4.0cm}P{5.0cm}P{3.6cm}}
+\toprule
+Step & Candidate & Finding & Decision\\
+\midrule
+1 & Level-wise insertion & Complete (0 mismatches, 1,152 instances); sequence count explodes under wide windows & Keep as baseline; needs compression\\
+2 & Pareto dominance between sequences & 31.26\% of gigworker bundles lose sequences & Rejected\\
+3 & Lookahead-profile dominance & Sound at depth 1; 66.5--72.4\% violations at depth $\ge 2$ & Rejected for generation\\
+4 & Self-survival bound & Sound; prunes 0\% under wide windows & Rejected (no effect)\\
+5 & Forward label-setting, exact key & 0 violations, including adversarial 2D cases; 5--10$\times$ faster & \textbf{Adopted as Algorithm A}\\
+6 & Per-driver hull across bundles & Deletes routes that some instance needs (Example~\ref{ex:twin}) & Rejected\\
+7 & Local FD-completion frontier & Safe and minimal (Theorem~\ref{t:frontier}) & \textbf{Adopted as $\Pi^\star$}\\
+8 & Partial-label rollback cost rule & Does not directly cover waiting and this cost model & Not used in C5h\\
+9 & In-loop completed-bundle frontier & Same frontier (Proposition~\ref{p:inloop}) & Adopted\\
+10 & Component decomposition of payments & Exact only with an additive, uncapacitated fixed fleet; realistic pools give one large conflict component & Not used\\
+11 & Two private cost parameters & Frontier test becomes a three-variable LP (Part II) & Extension (Section~\ref{sec:part2})\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The improvement from step~1 to step~5 is in completeness and speed: the
+label-setting algorithm is provably complete and 5--10 times faster than the
+level-wise baseline. The improvement from step~6 to step~7 is in safety:
+the per-driver hull is strong but wrong, whereas the frontier is exact for
+every admissible report, and no other safe local rule can keep fewer routes (Theorem~\ref{t:frontier}).
+
+
+\section{Comparison of Alternative Solutions under Feasibility Constraints and Standards}
+\label{sec:sd-compare}
+
+\paragraph{Economic feasibility.} On the numerical example,
+Table~\ref{tab:ex-alt} compares the selected design with alternative
+designs. Using both crowd classes is as good as the better single class here
+(both 31.00), and much better than gigworkers alone (69.00). Allowing bundles
+lowers the cost from 45.50 (single-order routes) to 31.00, a 31.9\%
+reduction. A posted price of $0.8\,q_o$ attracts a cover of all orders, but
+since the platform cannot see costs, its payout (120.00) is higher than the
+VCG outlay (75.80) and the selected routes have a true cost of at least
+59.00. This small example is illustrative only. In the computational study of Chapter~\ref{ch:results}, combining both driver classes reduces the true cost by 4.3\% to 13.5\% relative to the better single class, allowing up to three orders per route reduces it by 14.3\% relative to single-order routes, and the platform's outlay under Clarke payments exceeds the optimal cost by 25.4\% at $a=0.9$ (Section~\ref{sec:economic-results}).
+
+\begin{table}[t]
+\centering
+\caption{Alternative designs on the numerical example (true values of time)}
+\label{tab:ex-alt}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{P{4.4cm}P{1.9cm}P{1.9cm}P{2.0cm}P{3.6cm}}
+\toprule
+Design & True system cost & Platform outlay & Truthful? & Selected routes\\
+\midrule
+All orders to FD & 150.00 & 150.00 & -- & none\\
+Gigworkers only (VCG) & 69.00 & -- & Yes & $r_3$, $r_6$\\
+Occasional drivers only (VCG) & 31.00 & -- & Yes & $r_8$, $r_9$\\
+Single-order routes only (VCG) & 45.50 & -- & Yes & $r_4$, $r_7$, $r_9$\\
+Posted price $0.8\,q_o$ & $\ge 59.00$ & 120.00 & Accept or decline only & e.g.\ $r_3$, $r_4$, $r_9$\\
+\textbf{Joint bidding, bundles, VCG (selected)} & \textbf{31.00} & \textbf{75.80} & \textbf{Yes} & $r_8$, $r_9$, FD for $o_1$\\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Outlay is reported only where a payment rule is specified for the design. Under the posted price every cover of all orders has the same payout, so the true cost depends on tie-breaking.
+\end{table}
+
+\paragraph{Environmental aspects.} The mechanism influences emissions
+through the distance driven. Bundling lets one driver serve several orders on
+one route, and occasional drivers are charged only for their detour, so
+orders that lie along their trips are served with little extra driving. Changes in allocation can affect total distance, but an emissions
+benefit requires direct measurement; the sourced study does not by
+itself establish an emissions reduction. The
+model does not price emissions; the ISO~14083:2023 standard for quantifying
+greenhouse-gas emissions of transport chains would provide a consistent basis
+for converting the distances of selected routes into emissions in an
+extension.
+
+\paragraph{Social aspects.} For drivers, the mechanism makes truthful
+reporting a dominant strategy and guarantees nonnegative utility to
+winners, so drivers with little experience in bidding are not disadvantaged
+by others' strategic skill. A public commitment to the route pool could let drivers verify that
+the allocation range was not changed after bids were seen; the reported
+experiment is an internal range audit. The pre-auction certificate avoids inviting drivers who
+cannot win at any admissible report. The mechanism does not address
+minimum earnings, working-hour limits or fairness across drivers, which
+platforms must handle under applicable labour regulation.
+
+\paragraph{Data and information security.} The mechanism collects one
+number per driver and uses location and trip data of occasional drivers.
+Such data are personal data; a deployment in Vietnam would have to comply
+with the Law on Personal Data Protection (Law No.~91/2025/QH15, in force
+since 1 January 2026) and its guiding Decree No.~356/2025/ND-CP, which
+replaced Decree No.~13/2023/ND-CP, and an information-security management
+system such as ISO/IEC~27001 would govern their storage and access.
+Standards such as OSHA, HACCP or TCVN product standards do not apply directly
+to a procurement algorithm.
+
+\paragraph{Summary.} Among the alternatives, the selected design is the only
+one that satisfies all correctness requirements R1--R7 simultaneously:
+exact VCG on a bid-independent pool reduced to the local frontier. Its costs
+are a payout premium over true costs (the information rent) and the work of
+enumerating the pool, which for gigworkers grows quickly with the number of
+orders. Chapter~\ref{ch:results} quantifies both.

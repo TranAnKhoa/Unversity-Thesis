@@ -1,0 +1,147 @@
+% =====================================================================
+% Chapter 4, Part III: report domains that are not closed.
+% =====================================================================
+\section{Part III: Report Domains That Are Not Closed}
+\label{sec:part3}
+
+Parts~I and~II assumed that the platform announces a closed and bounded report domain: an interval $[\thl,\thu]$ or a rectangle $\TA\times\TB$. This part asks which property of the domain the frontier theory really needs. The question has practical content. A platform may prefer strict bounds, such as an open interval of positive values. It may prefer no upper bound at all, because a cap excludes drivers whose costs exceed it; Section~\ref{sec:economic-results} notes this trade-off between a small frontier and coverage of drivers' costs. Or drivers may choose from a finite menu of types, for example a vehicle class and one of a few time-cost levels, so that the domain is a finite set.
+
+The answer is summarised in Table~\ref{tab:p3-summary}. Neither closedness nor boundedness is needed: what matters is that the domain is convex and has a nonempty interior. Without these two properties the frontier can fail, but a variant that breaks ties in a fixed order is safe for every domain.
+
+\subsection{A common setting}
+
+To treat Parts~I and~II together, let a route $r$ have a public constant $a_r\ge0$ and a public vector $\varphi_r\in\R^d_{\ge0}$, and let the reported cost at a type $\theta\in\R^d_{\ge0}$ be
+\begin{equation}
+c_r(\theta)=a_r+\langle\theta,\varphi_r\rangle .
+\label{eq:p3-cost}
+\end{equation}
+Part~I is the case $d=1$, $a_r=K_r$, $\varphi_r=W_r$, and Part~II the case $d=2$, $a_r=0$, $\varphi_r=(L_r,W_r)$. The idle option has $a=0$ and $\varphi=0$. As before, the routes of one driver with the same bundle have different coefficient vectors $(a_r,\varphi_r)$, and instances may contain abstract drivers whose routes have arbitrary nonnegative coefficients (Definition~\ref{d:local}). For any set $\Theta\subseteq\R^d_{\ge0}$ of admissible types, the margin $\mu_r$ and the frontier $\Ks_i(\Theta)$ are defined as in~\eqref{eq:p2-margin} and Definition~\ref{d:p2-frontier}. Note that if two routes of the same bundle have the same cost at some type, their vectors $\varphi$ differ, since otherwise their costs would differ by the constant $a_r-a_{r'}\ne0$.
+
+\subsection{Convex domains with nonempty interior}
+
+\begin{theorem}[The frontier needs neither closedness nor boundedness]\label{t:p3-convex}
+Let $\Theta\subseteq\R^d_{\ge0}$ be convex with nonempty interior; $\Theta$ need not be closed or bounded. Suppose that Assumption~\ref{a:standing}\ref{a:standing_exact}--\ref{a:standing_metric} holds and that every report lies in $\Theta$. Then:
+\begin{enumerate}[(a)]
+\item\label{t:p3_a} (Safety.) Pruning every pool to $\Ks_i(\Theta)$ preserves $V$ and every $V_{-k}$ for every instance and every report profile in $\Theta^N$.
+\item\label{t:p3_b} (Indispensability.) If $R_i$ is returned by Algorithm~\ref{algo:dom} and $r\in\Ks_i(\Theta)$ has no tie route, there are an instance with the same local view of driver $i$ and a report profile in $\Theta^N$ at which deleting $r$ raises the optimal value.
+\item\label{t:p3_c} (Minimality.) If no route of $\Ks_i(\Theta)$ has a tie route, $\Ks_i(\Theta)$ is the unique smallest pool that a safe local rule can retain.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Idea of the proof.} The proofs of Parts~I and~II use the shape of the domain in exactly two places. In the replacement lemma, routes that tie at a type $\theta$ are separated by moving $\theta$ a little \emph{into} the domain. In the margin lemma, a type with positive margin is moved to a nearby type at which finitely many nonzero linear functions do not vanish, which needs a small ball \emph{inside} the domain. Both moves only need room inside the domain near every point, which convexity and a nonempty interior provide. Closedness and boundedness are never used.
+
+\begin{proof}
+Let $x_0\in\inter\Theta$ and $\varrho>0$ with $\{x:\|x-x_0\|<\varrho\}\subseteq\Theta$. We show two properties.
+
+\emph{(P1) Directions into the domain.} For every $\theta\in\Theta$, every $d$ in the open ball $\Delta_\theta$ of radius $\varrho$ around $x_0-\theta$ satisfies $\theta+td\in\Theta$ for all $t\in[0,1]$. Indeed $\theta+d$ lies in the ball around $x_0$, hence in $\Theta$, and $\Theta$ is convex.
+
+\emph{(P2) Interior points near every point.} For every $\bar\theta\in\Theta$ and $t\in(0,1]$, the ball of radius $t\varrho$ around $\bar\theta+t(x_0-\bar\theta)$ lies in $\Theta$, because it consists of the points $\bar\theta+t(x-\bar\theta)$ with $\|x-x_0\|<\varrho$. For small $t$ this ball lies in any given neighbourhood of $\bar\theta$.
+
+The proof of Lemma~\ref{l:p2-substitute} uses the rectangle only to obtain an open set of directions $d$ with $\theta+td\in\Theta$; (P1) provides it, and finitely many hyperplanes $\{d:\langle\varphi_u-\varphi_v,d\rangle=0\}$ cannot cover $\Delta_\theta$. Routes $u,v$ that tie at $\theta$ satisfy $c_v(\theta+td)-c_u(\theta+td)=t\langle\varphi_v-\varphi_u,d\rangle$, so the rest of that proof applies verbatim and gives the replacement lemma on $\Theta$. The proof of Lemma~\ref{l:p2-margin} uses the rectangle only to find an open ball inside $U=\Theta\cap\{\theta:\|\theta-\bar\theta\|<\varrho'\}$; (P2) provides it. In case~(iii) of that proof, the function $c_{r'}-c_r=(a_{r'}-a_r)+\langle\varphi_{r'}-\varphi_r,\cdot\rangle$ is affine, nonnegative on $U$ and not identically zero because $r$ has no tie route, so it vanishes only on a hyperplane. Parts~\ref{t:p3_a}--\ref{t:p3_c} then follow as in Theorem~\ref{t:p2-frontier}, with helper routes of constant cost $\varepsilon$ (that is, $a=\varepsilon$ and $\varphi=0$) in part~\ref{t:p3_b}.
+\end{proof}
+
+\begin{proposition}[Open and half-open domains give the same pool]\label{p:p3-closure}
+If $\Theta$ is convex with nonempty interior, then $\Ks_i(\inter\Theta)=\Ks_i(\Theta)=\Ks_i(\cl\Theta)$.
+\end{proposition}
+\begin{proof}
+Since $\inter\Theta\subseteq\Theta\subseteq\cl\Theta$, the definition gives $\Ks_i(\inter\Theta)\subseteq\Ks_i(\Theta)\subseteq\Ks_i(\cl\Theta)$. Conversely, let $\mu_r(\theta)>0$ at some $\theta\in\cl\Theta$. As $\mu_r$ is continuous, it is positive on a ball around $\theta$. For a convex set with nonempty interior, the closure of the interior equals the closure of the set \citep[Theorem~6.3]{rockafellar1970convex}, so this ball contains a point of $\inter\Theta$, and $r\in\Ks_i(\inter\Theta)$.
+\end{proof}
+
+Thus announcing $(18,25)$, $[18,25)$ or $[18,25]$ gives the same frontier, and Algorithms~\ref{algo:frontier} and~\ref{algo:frontier2d} may evaluate the margin at boundary points that are not themselves admissible.
+
+\subsection{Unbounded domains}
+
+\begin{proposition}[Unbounded domains reduce to a finite test]\label{p:p3-unbounded}
+Let $\Theta\subseteq\R^d_{\ge0}$ be a polyhedron with nonempty interior, possibly unbounded, such as $[\thl,\infty)$, $[\underline\alpha,\infty)\times[\underline\beta,\infty)$ or $\R^d_{\ge0}$. Then for every route $r\in R_i$:
+\begin{enumerate}
+\item\label{p:p3u_bound} $\mu_r(\theta)\le q(S_r)$ for every $\theta\in\Theta$.
+\item\label{p:p3u_ray} For every $\theta\in\Theta$ and every direction $v\ge0$ along which $\Theta$ is unbounded, the function $t\mapsto\mu_r(\theta+tv)$ is concave, and for large $t$ its slope equals $-\langle\varphi_r,v\rangle\le0$.
+\item\label{p:p3u_lp} The linear programme $\mathrm{LP}(r)$ of~\eqref{eq:p2-lp}, with the rectangle replaced by $\Theta$, is bounded and attains its optimum at a vertex. Hence $r\in\Ks_i(\Theta)$ can be decided exactly as in Proposition~\ref{p:p2-lp}.
+\item\label{p:p3u_1d} For $d=1$ and $\Theta=[\thl,\infty)$: $r\in\Ks_i(\Theta)$ if and only if $\mu_r>0$ at $\thl$ or at a breakpoint of $E_r$ in $(\thl,\infty)$. That is, Algorithm~\ref{algo:frontier} applies with the upper end point removed from its candidate set. In particular $\Ks_i([\thl,\infty))=\Ks_i([\thl,\hat\theta_i])$, where $\hat\theta_i$ is the larger of $\thl$ and the largest breakpoint of the envelopes $E_r$, $r\in R_i$.
+\item\label{p:p3u_lose} For $d=1$, a driver whose report exceeds $\max\{(q(S_r)-K_r)/W_r:\ r\in R_i,\ W_r>0\}$ receives no route with $W_r>0$ in any optimal allocation.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+\ref{p:p3u_bound}: The idle option is a substitute, so $\mu_r\le q(S_r)-c_r\le q(S_r)$.
+
+\ref{p:p3u_ray}: $\mu_r(\theta+tv)=\min_{r'\in D(r)}\{g_{r'}(\theta)+t\langle\varphi_{r'},v\rangle\}-c_r(\theta)-t\langle\varphi_r,v\rangle$ is a minimum of lines in $t$ minus a line, hence concave. For large $t$ the minimum is attained by a substitute with the smallest slope $\langle\varphi_{r'},v\rangle$. All these slopes are nonnegative and the idle option has slope zero, so the smallest slope is zero and the slope of $\mu_r$ is $-\langle\varphi_r,v\rangle\le0$.
+
+\ref{p:p3u_lp}: By~\ref{p:p3u_bound} the objective is bounded. The feasible region in the variables $(\theta,t)$ contains no line, because $\Theta\subseteq\R^d_{\ge0}$ contains none and $t$ is bounded above. A bounded linear programme over a nonempty polyhedron without lines attains its optimum at a vertex.
+
+\ref{p:p3u_1d}: Beyond the largest breakpoint $b_\ell$ of $E_r$, the envelope is a single line, which by the argument of~\ref{p:p3u_ray} has slope zero; so $\mu_r$ is a line with slope $-W_r\le0$ on $[\max\{\thl,b_\ell\},\infty)$, and its supremum there is attained at the left end. On the remaining bounded interval, Lemma~\ref{l:lines}\ref{l:lines_max} applies. The truncation statement follows because every candidate point lies in $[\thl,\hat\theta_i]$.
+
+\ref{p:p3u_lose}: If the report $b$ of driver $i$ exceeds $(q(S_r)-K_r)/W_r$, then $c_r(b)>q(S_r)$, so an allocation that gives $r$ to driver $i$ becomes strictly cheaper when driver $i$ is made idle and $S_r$ is sent to the fixed fleet.
+\end{proof}
+
+Proposition~\ref{p:p3-unbounded} has a practical meaning. The platform may drop the upper bound on reports without losing a finite, report-independent pool: the frontier stops growing once the announced bound passes $\hat\theta_i$, and a driver with a very high time-cost rate simply cannot win against the fixed fleet. The trade-off between pool size and coverage noted in Section~\ref{sec:economic-results} therefore saturates: the routes at stake are those whose margin is positive only above the announced cap, and there are finitely many of them, all identified before bidding. Figure~\ref{fig:p3-domains}(b) illustrates the finite test on route $r_c$ of Example~\ref{ex:twin}.
+
+\subsection{Degenerate domains}
+
+The two properties (P1) and (P2) fail when the domain has no interior, for instance when it is finite. Then the frontier itself can fail.
+
+\begin{example}[The frontier is not safe on a finite domain]\label{ex:p3-finite}
+A driver has three routes that serve the same order $o$ with $q_o=50$, given as (bundle, $K$, $W$): $r_1:(\{o\},4,1.0)$, $r_2:(\{o\},11.2,0.6)$ and $r_3:(\{o\},16.2,0.4)$. The pairs are Pareto-minimal. Let $\Theta=\{18,25\}$. At $b=18$ the costs are $22$, $22$ and $23.4$; at $b=25$ they are $29$, $26.2$ and $26.2$. At each admissible report two routes tie for the cheapest option, so no route is strictly cheaper than all its substitutes, every margin is at most zero and $\Ks_i(\Theta)$ contains none of the three routes. If the driver is alone, deleting them raises the optimal value from $22$ (at $b=18$) to the fixed-fleet price $50$. The same happens for $\Theta=\{18\}$ with $r_1$ and $r_2$ only. With the interval $[18,25]$, by contrast, $r_2$ has a positive margin on $(18,25)$ and is kept, and Theorem~\ref{t:frontier} applies (Figure~\ref{fig:p3-domains}(a)).
+\end{example}
+
+\begin{figure}[htbp]
+\centering
+\input{figures/tikz_p3_domains}
+\caption{Report domains of Part~III}
+\label{fig:p3-domains}
+\capnote{(a)~Example~\ref{ex:p3-finite}: on the menu $\Theta=\{18,25\}$ the cheapest route is tied at both reports, so no route is strictly cheapest and the frontier $\Ks_i(\Theta)$ is empty; on the interval $[18,25]$, $r_2$ is strictly cheapest inside. (b)~Route $r_c$ of Example~\ref{ex:twin} on $\Theta=[18,\infty)$. The envelope has its last breakpoint at $b=46.25$, where the idle option takes over and $E_{r_c}=q(S_{r_c})=60$; beyond it the margin decreases with slope $-W_{r_c}$, so only $b=18$ and the breakpoints need to be checked (Proposition~\ref{p:p3-unbounded}\ref{p:p3u_1d}).}
+\end{figure}
+
+The failure comes only from ties. A fixed rule for breaking ties restores safety for every domain.
+
+\begin{definition}[Lexicographic frontier]\label{d:p3-lex}
+Fix for each driver a ranking $\omega$ of $R_i\cup\{\idle_i\}$ that reads no report, for example the order in which Algorithm~\ref{algo:dom} outputs the routes. For a route $r$ and a type $\theta$, an \emph{option} for $S_r$ is a route or idle option $v$ of driver $i$ with $S_v\subseteq S_r$, and its \emph{key} is the triple
+\[
+\bigl(c_v(\theta)+q(S_r\setminus S_v),\ |S_v|,\ \omega(v)\bigr),
+\]
+compared lexicographically. Exactly one option has the smallest key. The lexicographic frontier $\Kl_i(\Theta)$ contains the routes $r$ that are themselves the option with the smallest key for $S_r$ at some $\theta\in\Theta$.
+\end{definition}
+
+\begin{theorem}[Safe pruning on every domain]\label{t:p3-lex}
+Let $\Theta\subseteq\R^d_{\ge0}$ be any set of admissible types. Then:
+\begin{enumerate}[(a)]
+\item\label{t:p3l_a} Pruning every pool to $\Kl_i(\Theta)$ preserves $V$ and every $V_{-k}$ for every instance and every report profile in $\Theta^N$.
+\item\label{t:p3l_b} $\Ks_i(\Theta)\subseteq\Kl_i(\Theta)$.
+\item\label{t:p3l_c} If $\Theta$ is finite, $\Kl_i(\Theta)$ contains at most $|\Theta|$ routes of each bundle.
+\item\label{t:p3l_d} In general, there need not be a unique smallest pool that a safe local rule can retain.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Idea of the proof.} The key of an option for the bundle $S_r$ and its key for a smaller bundle $S_u\subseteq S_r$ differ only by the constant $q(S_r\setminus S_u)$ in the first component. So the option that wins for $S_r$ also wins for its own bundle, which means that it is kept. This replaces the perturbation argument of Parts~I and~II, which needed room inside the domain.
+
+\begin{proof}
+\ref{t:p3l_a}: Fix $r\in R_i$ and $\theta\in\Theta$, and let $u$ be the option with the smallest key for $S_r$. Then $c_u(\theta)+q(S_r\setminus S_u)\le c_r(\theta)$, since $r$ is itself an option. If $u\ne\idle_i$, every option $v$ for $S_u$ is also an option for $S_r$, and the keys of the options for $S_u$ are those for $S_r$ minus the same constant $q(S_r\setminus S_u)$ in the first component. Hence $u$ also has the smallest key among the options for $S_u$, that is, $u\in\Kl_i(\Theta)$. This is the conclusion of Lemma~\ref{l:substitute} with $\Kl$ in place of $\Ks$, and the proof of Theorem~\ref{t:frontier}\ref{t:frontier_a} then gives safety for $V$ and every $V_{-k}$.
+
+\ref{t:p3l_b}: If $\mu_r(\theta)>0$, then $r$ is strictly cheaper than every other option for $S_r$, so it has the smallest key.
+
+\ref{t:p3l_c}: For a fixed bundle $S$ and type $\theta$, exactly one option has the smallest key for $S$, so at most one route with bundle $S$ enters $\Kl_i(\Theta)$ through $\theta$.
+
+\ref{t:p3l_d}: Take $\Theta=\{18\}$ and the routes $r_1,r_2$ of Example~\ref{ex:p3-finite}, which have the same bundle and the same cost at the only admissible report. Keeping only $r_1$ is safe, since $r_1$ can replace $r_2$ in every allocation at no extra cost; by symmetry, keeping only $r_2$ is safe; deleting both is not safe. So there are two smallest safe pools, and neither contains the other.
+\end{proof}
+
+Part~\ref{t:p3l_c} is a strong positive result for menus. If drivers choose among finitely many types, the pruned pool has at most one route per bundle and per type, however many Pareto-minimal routes the bundle has. For a convex domain with nonempty interior the lexicographic frontier is also safe, but it may keep a few more routes than $\Ks_i(\Theta)$, namely routes that win only through a tie at a single type; by Theorem~\ref{t:p3-convex}\ref{t:p3_c}, $\Ks_i(\Theta)$ is then the smaller safe choice.
+
+\begin{remark}[Lower-dimensional convex domains]\label{r:p3-affine}
+A convex domain with empty interior is often a full-dimensional domain in fewer parameters. For example, Part~I is the segment $\{\kappa\}\times\TB$ in the coordinates of Part~II, which has no interior in $\R^2$; writing $c_r(\kappa,b)=\kappa L_r+bW_r$ as $K_r+bW_r$ makes it the full interval $\TB$ in one parameter, and Theorem~\ref{t:frontier} applies. In general, Theorem~\ref{t:p3-convex} applies after restating the costs in the coordinates of the affine hull of $\Theta$, provided that routes of the same bundle have different cost functions on that hull.
+\end{remark}
+
+\begin{table}[htbp]
+\centering
+\caption{What the local frontier needs from the report domain}
+\label{tab:p3-summary}
+\small
+\begin{tabular}{P{4.6cm}P{4.2cm}P{5.4cm}}
+\toprule
+Report domain & Strict frontier $\Ks$ & Comment\\
+\midrule
+Closed interval or box (Parts I--II) & Safe and minimal & Theorems~\ref{t:frontier} and~\ref{t:p2-frontier}\\
+Open or half-open, convex & Safe and minimal; same pool as the closure & Theorem~\ref{t:p3-convex}, Proposition~\ref{p:p3-closure}\\
+Unbounded convex polyhedron & Safe and minimal; finite test & Proposition~\ref{p:p3-unbounded}; frontier stops growing beyond $\hat\theta_i$\\
+Finite, nonconvex or without interior & May be unsafe (Example~\ref{ex:p3-finite}) & Use $\Kl$ (Theorem~\ref{t:p3-lex}); at most $|\Theta|$ routes per bundle if finite\\
+\bottomrule
+\end{tabular}
+\end{table}

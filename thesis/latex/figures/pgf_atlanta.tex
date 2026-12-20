@@ -1,0 +1,26 @@
+% Means of Table tab:pipeline (Atlanta instances).
+\begin{tikzpicture}[font=\small]
+\pgfplotsset{atl/.style={
+  width=0.47\linewidth, height=6cm,
+  xtick={1,2,3,4}, xticklabels={{(50,50)},{(100,100)},{(150,150)},{(200,200)}}, xticklabel style={rotate=30, anchor=north east, font=\scriptsize},
+  tick label style={font=\footnotesize}, label style={font=\small},
+  title style={font=\small, yshift=5mm}, enlarge x limits=0.18,
+  legend style={font=\footnotesize, draw=none, fill=none, legend columns=2, at={(0.5,1.02)}, anchor=south}}}
+\begin{axis}[atl, name=left, ymode=log, ymin=0.2, ymax=1e5,
+  ylabel={mean total time (s)}, xlabel={$(|N|,|O|)$}, title={(a) Total time of the two pipelines},
+  title style={yshift=10mm}, legend style={font=\scriptsize, legend columns=2, at={(0.5,1.02)}, anchor=south}]
+  \addplot[red!75!black, thick, mark=square*] coordinates {(1,14.56) (2,93.33) (3,370.1) (4,1146)};
+  \addplot[blue!70!black, thick, mark=*] coordinates {(1,0.780) (2,4.732) (3,36.96) (4,253.1)};
+  \addplot[red!75!black, thick, dashed, mark=square, mark options={solid}] coordinates {(1,23.04) (2,315.6) (3,3828) (4,21395)};
+  \addplot[blue!70!black, thick, dashed, mark=o, mark options={solid}] coordinates {(1,1.436) (2,9.742) (3,74.30) (4,570.0)};
+  \legend{{LZ + greedy, $B=3$},{Proposed + VCG, $B=3$},{LZ + greedy, $B=5$},{Proposed + VCG, $B=5$}}
+\end{axis}
+\begin{axis}[atl, at={(left.east)}, anchor=west, xshift=20mm,
+  ybar, area legend, bar width=6pt, ymin=0, ymax=15, legend columns=-1,
+  ylabel={mean cost gap of greedy (\%)}, xlabel={$(|N|,|O|)$}, title={(b) Allocation cost of greedy above VCG}]
+  \addplot[fill=blue!25, draw=blue!60!black] coordinates {(1,3.290) (2,5.330) (3,5.740) (4,6.500)};
+  \addplot[fill=blue!55, draw=blue!70!black] coordinates {(1,5.320) (2,9.160) (3,11.18) (4,13.05)};
+  \addplot[fill=blue!85!black, draw=blue!90!black] coordinates {(1,4.710) (2,7.660) (3,9.540) (4,11.43)};
+  \legend{$B=1$, $B=3$, $B=5$}
+\end{axis}
+\end{tikzpicture}

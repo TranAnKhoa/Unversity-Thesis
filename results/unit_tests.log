@@ -1,0 +1,19 @@
+PASS  hull prefilter never drops a strict minimiser (300 random bundles x 2001 rho)  violations=0
+PASS  LP equals vertex enumeration (400 random plane sets)  max|dt|=0.00e+00 kinds={'corner': 399, 'edge': 1}
+PASS  certificate re-evaluated with Fractions agrees with the LP (200)  bad=0
+PASS  2D with a=kappa equals the 1D frontier (full D, and in-loop with hull prefilter), 60 random drivers  mismatching drivers=0 (routes=1685)
+PASS  lp / hull+lp / vertex / full-D give the same frontier (40 random drivers, 2D box)  bad=0
+PASS  2D test with a=0.45 on the saved R pool reproduces the saved K* pool (20 drivers, real input)  drivers differing=0  |R|=10791 |K*|=348
+PASS  real input, 6 drivers: hull+lp == lp == vertex, and K*^1 subset of K*^2  bad=0  |K*2| (6 drivers)=301
+SKIP  Example ex:p2 (r_a..r_e, q = 13, 45): LP(r_c)=0.9335 etc.  (example data is in the theory text, not in the repository)
+SKIP  Slice a = 0.45 of Example ex:p2  (example data is in the theory text, not in the repository)
+SKIP  Example ex:twin (1D)  (example data is in the theory text, not in the repository)
+SKIP  Example ex:p3-finite, Theta = {18, 25}  (example data is in the theory text, not in the repository)
+
+7 passed, 0 failed
+PASS  interval frontier (envelope) == 2D LP frontier with a = kappa, hi in {25,40,60}, 90 drivers  bad=0
+PASS  K*(inf) equals K*([18, 1e7]); |K*| nondecreasing in the cap and saturated at theta_hat (60 drivers)  bad=0 bad2=0
+PASS  strict menu frontier within the interval frontier and within K^lex; K^lex has <= |menu| routes per bundle  bad=0
+PASS  two identical twin routes: strict frontier keeps none, K^lex keeps exactly one
+PASS  interval frontier [18,25] reproduces the saved Table-4 K* (8 real drivers)  bad=0
+5 passed, 0 failed

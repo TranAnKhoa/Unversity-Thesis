@@ -1,0 +1,1679 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#182538">
+  <meta name="description" content="Build candidate delivery bundles, track each shipment across Riverside, or replay the thesis auction example.">
+  <title>Relay — Delivery center</title>
+  <style>
+:root {
+  color-scheme: light;
+  font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  background: #f6f3ed;
+  color: #17283b;
+  --panel: #fffefd;
+  --line: #e1dbcf;
+  --muted: #536376;
+  --subtle: #526578;
+  --honey: #ffbd54;
+  --honey-dark: #8a490f;
+  --honey-text: #312214;
+  --track: #e9e1d3;
+}
+* { box-sizing: border-box; }
+body { min-width: 0; margin: 0; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, select:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid #af6817; outline-offset: 3px; }
+button:disabled { opacity: .38; cursor: default; }
+button, select { -webkit-tap-highlight-color: transparent; }
+button, a { touch-action: manipulation; }
+h1, h2, h3, p { margin: 0; }
+[hidden] { display: none !important; }
+[data-icon] { display: inline-flex; align-items: center; justify-content: center; flex: none; }
+[data-icon] canvas { display: block; width: 18px; height: 18px; }
+.bar { border-bottom: 1px solid #2e4259; background: #182538; }
+.bar-inner { min-height: 61px; max-width: 1780px; margin: auto; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.wordmark { display: inline-flex; align-items: center; gap: 9px; color: #f6f8fb; text-decoration: none; font-size: 31px; font-weight: 760; line-height: 1; letter-spacing: -.088em; }
+.brand-icon { width: 34px; height: 34px; border-radius: 9px; background: var(--honey); color: var(--honey-text); }
+.brand-icon canvas { width: 22px; height: 22px; }
+.brand-dot { color: var(--honey); }
+.search { position: relative; flex: 1 1 380px; max-width: 520px; display: flex; min-width: 0; margin-left: 12px; }
+.search-field { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; padding-inline: 10px; background: #fbfaf7; color: #5e6b7a; border-radius: 8px 0 0 8px; }
+.search-field [data-icon] canvas { width: 15px; height: 15px; }
+.search-field input { width: 100%; min-width: 0; height: 37px; padding: 0 3px; border: 0; background: transparent; color: #1c2a3e; font-size: 12px; }
+.search-field input:focus-visible { outline-offset: -2px; }
+.search-button { flex: none; border-radius: 0 8px 8px 0; border: 0; background: var(--honey); color: var(--honey-text); padding: 0 12px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.search-button:hover { background: #ffd08a; }
+.search-feedback { position: absolute; background: #fff8e9; color: #6a3d13; box-shadow: 0 6px 30px #0713242b; z-index: 8; top: calc(100% + 5px); left: 0; padding: 8px 9px; border-radius: 7px; font-size: 11px; }
+.navigation { display: flex; gap: 3px; align-items: center; margin-left: auto; }
+.nav { display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; border-radius: 7px; padding: 7px 10px; background: transparent; color: #c1cddd; font-size: 12px; font-weight: 650; }
+.nav:hover, .nav.selected { color: #fff6e7; background: #263a51; border-color: #45556a; }
+.nav.selected [data-icon] { color: var(--honey); }
+.nav [data-icon] canvas { width: 15px; height: 15px; }
+.bar-actions { display: flex; gap: 12px; align-items: center; }
+.mode { display: inline-flex; gap: 7px; align-items: center; border: 1px solid #5b544a; border-radius: 6px; padding: 5px 8px; background: #352e29; color: #ffe0a7; font-size: 11px; font-weight: 660; white-space: nowrap; }
+.mode i, .map-live i { width: 6px; height: 6px; border-radius: 50%; background: var(--honey); box-shadow: 0 0 9px #ffbd5469; }
+.square { position: relative; border: 1px solid var(--line); background: #fcf9f3; color: var(--subtle); width: 36px; height: 36px; padding: 0; border-radius: 8px; }
+.square:not(:disabled):hover { color: #6a4116; background: #fbebd0; border-color: #d7b786; }
+.square.subtle { border-color: transparent; background: transparent; color: #c9d5e6; }
+.bar .square.subtle:hover { background: #23364c; color: #fff; border-color: #455d73; }
+.workspace { --map-height: clamp(380px, calc(100dvh - 355px), 750px); max-width: 1780px; margin: 0 auto; padding: 18px 32px 10px; }
+.page-header { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 13px; }
+.eyebrow { font-size: 10px; font-weight: 740; letter-spacing: .135em; color: #88501f; text-transform: uppercase; }
+h1 { font-size: clamp(33px, 3.2vw, 51px); font-weight: 740; line-height: .99; letter-spacing: -.055em; margin-top: 5px; color: #192839; }
+.headline p { color: var(--muted); font-size: 12px; margin-top: 5px; }
+.journey { width: max-content; max-width: 100%; display: flex; align-items: center; gap: 5px; border: 1px solid #e1d9cc; background: #fcfaf6; padding: 4px; margin-bottom: 12px; border-radius: 11px; }
+.journey-step { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; border: 1px solid transparent; background: none; border-radius: 7px; text-align: left; white-space: nowrap; }
+.journey-step:hover { background: #f4ede2; }
+.journey-step[aria-current='step'] { border-color: #edcc99; background: #fff0d8; }
+.journey-icon { color: #a7601c; }
+.journey-icon canvas, .journey-arrow canvas { width: 15px; height: 15px; }
+.journey-arrow { color: #8a7761; }
+.journey-copy strong, .journey-copy small { display: block; }
+.journey-copy strong { color: #23384c; font-size: 11px; line-height: 1.15; }
+.journey-copy small { color: var(--muted); font-size: 9px; line-height: 1.1; margin-top: 2px; }
+.journey-time { font-size: 9px; letter-spacing: -.015em; align-self: center; color: #674924; margin-left: 5px; }
+.header-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.button, .scenario { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 8px; border: 1px solid #d9cfc1; background: #fffdfa; color: #25374c; min-height: 39px; padding: 0 11px; font-size: 12px; font-weight: 660; white-space: nowrap; }
+.button:hover, .scenario:hover { border-color: #c4a982; background: #fff8ed; }
+.button.primary { background: var(--honey); color: var(--honey-text); border-color: #ecaa45; padding-inline: 12px; }
+.button.primary:hover { background: #ffd189; border-color: #dfa153; }
+.button [data-icon] canvas, .scenario [data-icon] canvas { width: 15px; height: 15px; }
+.scenario { position: relative; }
+.scenario select, .speed select { appearance: none; background: none; color: inherit; border: 0; border-radius: 3px; padding: 4px 15px 4px 0; cursor: pointer; }
+.scenario select option, .speed select option { background: #fffdf8; color: #25374c; }
+.chevron { position: absolute; right: 11px; font-size: 15px; color: var(--subtle); pointer-events: none; }
+.operations { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(296px, 29%); gap: 14px; }
+.map-card, .desk { min-width: 0; border: 1px solid #ddd5c8; border-radius: 13px; background: var(--panel); overflow: hidden; box-shadow: 0 8px 24px #79644310; }
+.map-surface { height: var(--map-height); position: relative; isolation: isolate; background: #17293a; }
+#network-map { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: manipulation; }
+.map-heading { position: absolute; top: 16px; left: 17px; max-width: calc(100% - 65px); pointer-events: none; border-radius: 11px; padding: 10px 14px 11px 11px; background: linear-gradient(125deg, #101d2cf9 18%, #101d2cdf 73%, #101d2c09 100%); }
+.map-live { display: inline-flex; align-items: center; gap: 6px; color: #f5d98e; font-size: 10px; font-weight: 660; }
+.map-heading h2 { margin-top: 5px; font-size: clamp(16px, 1.4vw, 22px); font-weight: 680; letter-spacing: -.035em; color: #f3f6fb; }
+.map-heading p { color: #aebed0; font-size: 10px; margin-top: 4px; }
+.map-controls { position: absolute; top: 17px; right: 16px; display: grid; gap: 4px; }
+.map-controls .square { width: 33px; height: 33px; border-color: #38536a; color: #d3e0f1; background: #0e1c2ee8; }
+.map-controls .square:not(:disabled):hover { background: #20344c; color: #fff; border-color: #597089; }
+.map-controls .square canvas { width: 15px; height: 15px; }
+.map-bottom { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 6px; position: absolute; inset: auto 16px 13px; pointer-events: none; }
+.map-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 11px; background: #0d1a2bed; padding: 7px 10px; border-radius: 8px; border: 1px solid #334a5d; color: #c8d5e4; font-size: 10px; }
+.map-legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.legend { width: 8px; height: 8px; display: inline-block; flex: none; }
+.legend.pickup { border: 1.5px solid #b6d9e6; border-radius: 50%; }
+.legend.drop { background: #b6d9e6; border-radius: 2px; }
+.legend.route { width: 14px; height: 2px; background: #ddf889; border-radius: 2px; }
+.legend.fleet { width: 14px; height: 0; border-top: 2px dashed #c4d2e5; }
+.legend.candidate { width: 16px; height: 0; border-top: 2px dashed #ffca81; }
+.legend.scan { border: 1.5px solid #ffcc7e; border-radius: 50%; box-shadow: 0 0 6px #ffbd5570; }
+.focus-map { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; min-height: 29px; pointer-events: auto; background: #1c2b3e; color: #edf6fc; border-radius: 7px; border: 1px solid #5f768b; font-size: 11px; }
+.focus-map [data-icon] canvas { width: 13px; height: 13px; }
+.playback { height: 61px; display: flex; align-items: center; gap: 13px; padding: 0 14px; border-top: 1px solid #dddbd2; }
+.play { width: 35px; height: 35px; color: #835017; background: #fff0d6; border-color: #e9c994; }
+.timeline-wrap { flex: 1; min-width: 0; }
+.timeline-top { display: flex; align-items: baseline; justify-content: space-between; gap: 7px; margin-bottom: 4px; }
+#event { color: #293d54; font-weight: 670; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; font-size: 11px; }
+#time { white-space: nowrap; font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 680; }
+#time span { color: var(--muted); font-weight: 500; }
+.timeline-control { display: block; position: relative; }
+#timeline { appearance: none; display: block; width: 100%; height: 7px; margin: 0; border-radius: 4px; background: linear-gradient(to right, #ec9c32 var(--elapsed, 0%), var(--track) var(--elapsed, 0%)); border: 0; cursor: pointer; }
+#timeline::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border: 2px solid #fff9ee; border-radius: 50%; box-shadow: 0 0 0 1px #9b5d1f; background: #cf7d23; }
+#timeline::-moz-range-thumb { width: 9px; height: 9px; border: 2px solid #fff9ee; border-radius: 50%; background: #cf7d23; }
+.timeline-marker { position: absolute; height: 7px; width: 2px; background: #6347248f; left: var(--at); top: 0; pointer-events: none; }
+.speed { border: 1px solid var(--line); border-radius: 7px; display: flex; align-items: center; padding: 2px 6px; background: #faf6ef; }
+.speed select { padding-right: 0; min-width: 29px; text-align: center; font-size: 11px; font-weight: 700; }
+.desk { height: calc(var(--map-height) + 63px); display: flex; flex-direction: column; }
+.desk-head { padding: 13px 14px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.desk strong, .desk h2 { color: #1c2f43; }
+.desk-title h2 { font-size: 25px; font-weight: 730; line-height: 1.05; letter-spacing: -.045em; }
+.desk-title p { color: var(--muted); font-size: 11px; margin-top: 4px; }
+.desk-icon { width: 35px; height: 35px; border-radius: 9px; color: #9d6023; background: #fff0d7; border: 1px solid #efd6ad; }
+.desk-summary { margin: 0 12px 8px; }
+.operator-card { --card-accent: #ffc979; isolation: isolate; position: relative; overflow: hidden; padding: 10px 12px; border: 1px solid #324b61; border-radius: 10px; background: linear-gradient(118deg, #172c43 14%, #203b4f 78%, #2c4b5a); color: #e8f0fb; }
+.operator-card::after { content: ''; position: absolute; z-index: -1; inset: -74px -46px auto auto; width: 187px; height: 187px; border: 1px solid #e8f4f834; border-radius: 50%; box-shadow: 0 0 0 18px #a2d0e916, 0 0 0 37px #a2d0e914; }
+.operator-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.operator-card strong { color: #f6fbff; }
+.operator-label { display: block; color: var(--card-accent); font-size: 10px; font-weight: 720; letter-spacing: .09em; text-transform: uppercase; }
+.operator-name { display: block; font-size: 21px; font-weight: 730; letter-spacing: -.045em; line-height: 1.11; margin-top: 2px; }
+.operator-name span { color: #becfdf; font-weight: 560; font-size: 12px; letter-spacing: 0; margin-left: 5px; }
+.operator-sub { margin-top: 4px; color: #c6d7e6; font-size: 11px; line-height: 1.2; }
+.scan-gauge { display: grid; place-items: center; flex: none; width: 43px; height: 43px; border-radius: 50%; background: conic-gradient(var(--card-accent) var(--scan, 0%), #617b8a 0); padding: 3px; }
+.scan-gauge span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: #223d50; color: #f4f9ff; font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.parcel-chips { display: flex; gap: 5px; margin-top: 7px; flex-wrap: wrap; }
+.parcel-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 20px; padding: 2px 6px; border-radius: 5px; border: 1px dashed #6d8a9f; background: #203648; color: #d1dfeb; font-size: 10px; }
+.parcel-chip b { font-size: 10px; color: inherit; }
+.parcel-chip.acquired { border-style: solid; border-color: color-mix(in srgb, var(--card-accent) 70%, #233c53); background: color-mix(in srgb, var(--card-accent) 20%, #213a4f); color: #fff; }
+.parcel-chip.acquired b { color: var(--card-accent); }
+.panel-meta { display: flex; flex-wrap: wrap; gap: 5px 13px; padding: 6px 1px 0; color: var(--muted); font-size: 10px; }
+.panel-meta strong { color: #334b62; }
+.control-count { display: block; font-size: 29px; font-weight: 750; letter-spacing: -.06em; font-variant-numeric: tabular-nums; line-height: 1.04; margin-top: 2px; }
+.delivery-card { --card-accent: #fed692; }
+.delivery-card.complete { --card-accent: #c1edae; background: linear-gradient(118deg, #17343c 12%, #255048 83%, #285751); border-color: #3a675e; }
+.delivery-number { font-size: 38px; line-height: .97; font-weight: 740; font-variant-numeric: tabular-nums; letter-spacing: -.065em; }
+.delivery-number small { font-size: 18px; color: #cbdbe7; font-weight: 620; letter-spacing: -.02em; }
+.delivery-mark { display: grid; place-items: center; width: 37px; height: 37px; flex: none; border-radius: 9px; color: var(--card-accent); background: #e9f5fb17; border: 1px solid #e9f5fb34; }
+.delivery-progress { display: flex; overflow: hidden; height: 6px; border-radius: 5px; margin-top: 7px; background: #5d7380; }
+.delivery-progress span { height: 100%; }
+.delivery-progress span + span { border-left: 2px solid #24394a; }
+.delivery-progress .done { background: #bde4a9; }
+.delivery-progress .onboard { background: #aad7f4; }
+.delivery-progress .pickup { background: #f5cb83; }
+.delivery-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 13px; margin-top: 6px; font-size: 10px; color: #d9e7f4; }
+.delivery-legend span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.delivery-legend i { width: 6px; height: 6px; border-radius: 50%; background: #f5cb83; }
+.delivery-legend .onboard i { background: #aad7f4; }
+.delivery-legend .done i { background: #bde4a9; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; border: 1px solid #e7dfd1; border-radius: 9px; margin: 0 13px 10px; padding: 8px; background: #fbf7ef; }
+.stat { padding-inline: 4px; }
+.stat + .stat { border-left: 1px solid #e1d8c9; padding-left: 9px; }
+.stat strong { display: block; font-size: 24px; font-weight: 740; line-height: 1.02; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+.stat:last-child strong { color: #87501e; }
+.stat span { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; line-height: 1.1; }
+.filter { display: flex; gap: 5px; flex-wrap: wrap; padding: 0 12px 6px; }
+.chip { border: 1px solid #e2d8c9; border-radius: 6px; padding: 4px 8px; color: var(--muted); background: #fffdfa; font-size: 10px; font-weight: 680; white-space: nowrap; }
+.chip:hover { background: #fbf3e6; }
+.chip[aria-pressed='true'] { background: #ffedd1; border-color: #e7c594; color: #71411a; }
+.board { overflow: auto; flex: 1; min-height: 0; scrollbar-color: #cbbda9 #fbf7ef; scrollbar-width: thin; padding: 0 12px 3px; }
+.record { display: flex; width: 100%; min-width: 0; align-items: center; gap: 8px; min-height: 41px; border: 1px solid transparent; border-bottom-color: #ece6db; background: none; text-align: left; padding: 4px 5px; text-decoration: none; }
+.record:hover, .record[aria-pressed='true'], .record.building { background: #fff2dc; border-color: #edcea0; border-radius: 7px; }
+.record:focus-visible { outline-offset: -2px; }
+.avatar { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--tone, #d7e6f3) 56%, #c7bdaa); color: color-mix(in srgb, var(--tone, #d7e6f3) 35%, #17283b); background: color-mix(in srgb, var(--tone, #d7e6f3) 26%, #fffefa); font-size: 10px; letter-spacing: -.025em; font-weight: 760; }
+.record-text { flex: 1; min-width: 0; }
+.record-text strong, .record-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.record-text strong { font-size: 13px; line-height: 1.15; font-weight: 680; }
+.record-text small { color: var(--muted); font-size: 11px; line-height: 1.15; margin-top: 2px; }
+.status { flex: none; display: inline-flex; align-items: center; gap: 4px; color: #4e5f70; font-size: 10px; font-weight: 690; white-space: nowrap; border: 1px solid #dedede; border-radius: 12px; background: #f3f2f0; padding: 3px 6px; }
+.status::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.status.pickup, .status.grouping { background: #fff1d7; color: #8a4713; border-color: #f0d4a4; }
+.status.transit { background: #e9f4ff; color: #245580; border-color: #c9e0f4; }
+.status.done { background: #eef5e8; color: #3b6221; border-color: #d7e3ca; }
+.status.fleet { color: #534b79; border-color: #ded7f0; background: #f1edf9; }
+.desk-foot { min-height: 36px; display: flex; align-items: center; justify-content: space-between; gap: 5px; border-top: 1px solid #e8dfd3; padding: 7px 13px; color: var(--muted); font-size: 10px; }
+.plain { border: 0; background: transparent; color: #86501d; font-size: inherit; font-weight: 680; padding: 0; white-space: nowrap; }
+.plain:hover { text-decoration: underline; }
+.empty { padding: 21px 5px; color: var(--muted); font-size: 12px; }
+.workspace-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 9px 0 0; color: var(--muted); font-size: 10px; }
+
+.desk[data-mode='build'] .record { min-height: 39px; }
+
+dialog { color: #1c2d40; width: min(850px, calc(100% - 22px)); max-height: 88dvh; background: #fffdfa; border: 1px solid #e2d6c2; border-radius: 14px; padding: 0; box-shadow: 0 26px 100px #040813a2; }
+dialog::backdrop { background: #050b16aa; backdrop-filter: blur(4px); }
+.dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid #e9dfd0; padding: 16px 18px; }
+.dialog-head h2 { font-size: 25px; font-weight: 720; letter-spacing: -.04em; }
+.dialog-head p, .dialog-body p { color: var(--muted); font-size: 12px; margin-top: 4px; line-height: 1.5; }
+.dialog-tabs { display: flex; gap: 5px; padding: 10px 18px 0; flex-wrap: wrap; }
+.dialog-tabs:empty { display: none; }
+.dialog-body { padding: 12px 18px 18px; }
+.dialog-body h3 { margin: 14px 0 4px; font-size: 14px; }
+.dialog-body .stats { margin: 9px 0; max-width: 540px; }
+.table-wrap { overflow: auto; margin-top: 9px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+th, td { padding: 7px 8px; border-bottom: 1px solid #eae3d9; white-space: nowrap; }
+th { color: #5b5b61; background: #f5eee2; font-size: 10px; }
+td { font-variant-numeric: tabular-nums; }
+td .button { min-height: 26px; font-size: 10px; padding-inline: 7px; }
+.bid { width: 70px; padding: 4px 6px; background: #fffcf5; border: 1px solid #d9c9ab; border-radius: 6px; }
+.notice { padding: 8px 9px; border: 1px solid #dce4d1; background: #f1f6e9; border-radius: 6px; color: #405932 !important; }
+.bid-feedback { color: #aa432d !important; }
+.bid-feedback:empty { display: none; }
+#video-caption { position: fixed; z-index: 4; left: 50%; bottom: 15px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 34px); padding: 7px 14px 8px; border: 1px solid #41576a; border-radius: 8px; background: #0b1525f4; color: #e7f2fa; font-size: clamp(18px, 1.44vw, 26px); font-weight: 620; text-align: center; }
+.film .workspace { --map-height: clamp(385px, calc(100dvh - 383px), 750px); }
+.film .workspace-foot button { visibility: hidden; }
+.film .workspace-foot { margin-top: 7px; }
+.film .desk[data-mode='delivery'] .record { min-height: 35px; padding-block: 2px; }
+.film .desk[data-mode='delivery'] .avatar { width: 26px; height: 26px; }
+.film .record-text strong { line-height: 1.1; }
+.film .record-text small { line-height: 1.12; }
+
+@media (min-width: 871px) and (max-height: 775px) {
+  .bar-inner { min-height: 52px; }
+  .workspace { --map-height: clamp(315px, calc(100dvh - 282px), 565px); padding-top: 13px; }
+  .page-header { margin-bottom: 10px; }
+  h1 { font-size: 41px; }
+}
+@media (max-width: 1000px) {
+  .bar-inner, .workspace { padding-inline: 16px; }
+  .operations { gap: 9px; }
+}
+@media (min-width: 871px) {
+  .journey-step { min-width: 182px; }
+  .journey-copy strong { font-size: 12px; }
+  .journey-time { margin-left: auto; padding: 2px 5px; border: 1px solid #e3d5c2; background: #fffdfa; border-radius: 5px; font-size: 10px; }
+}
+@media (min-width: 871px) and (min-height: 900px) {
+  .desk[data-mode='build'] .record { min-height: clamp(43px, 4.9vh, 54px); }
+  .desk[data-mode='build'] .record-text strong { font-size: 14px; }
+}
+@media (max-width: 870px) {
+  .operations { grid-template-columns: 1fr; }
+  .desk { height: auto; max-height: 620px; }
+  .board { min-height: 220px; }
+  .map-surface { height: clamp(325px, 58vw, 520px); }
+  .header-actions { align-self: flex-end; }
+  .bar-inner { flex-wrap: wrap; gap: 5px 12px; padding-block: 7px; }
+  .search { order: 4; max-width: none; flex-basis: 100%; margin-left: 0; }
+  .search-field input { height: 32px; }
+}
+@media (max-width: 545px) {
+  .bar-inner { min-height: 49px; gap: 5px 9px; padding-inline: 10px; }
+  .brand-icon { width: 28px; height: 28px; }
+  .brand-icon canvas { width: 18px; height: 18px; }
+  .wordmark { gap: 5px; font-size: 23px; }
+  .navigation { gap: 2px; }
+  .nav { padding: 5px 6px; }
+  .nav span:last-child { font-size: 10px; }
+  .nav [data-icon] { display: none; }
+  .bar-actions { gap: 0; }
+  .bar-actions .mode { display: none; }
+  .bar-actions .square { width: 25px; }
+  .workspace { padding: 14px 9px 12px; }
+  .page-header { align-items: flex-start; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+  .header-actions { justify-content: flex-start; align-self: flex-start; }
+  .button, .scenario { min-height: 34px; }
+  .map-surface { height: clamp(270px, 79vw, 410px); }
+  .map-heading { top: 5px; left: 5px; padding: 5px 9px 6px 6px; }
+  .map-heading h2 { font-size: 15px; }
+  .map-controls { top: 7px; right: 7px; }
+  .map-controls .square { width: 26px; height: 26px; }
+  .map-bottom { inset: auto 6px 6px; }
+  .map-legend { gap: 6px; font-size: 9px; padding: 5px; }
+  .journey { gap: 2px; margin-bottom: 8px; }
+  .journey-step { gap: 5px; padding-inline: 4px; }
+  .journey-time { margin-left: 1px; }
+  .playback { height: 53px; gap: 7px; padding-inline: 7px; }
+  .play { width: 30px; height: 30px; }
+  .desk-head { padding-top: 11px; }
+  .workspace-foot { font-size: 9px; }
+}
+</style>
+</head>
+<body>
+  <header class="bar">
+    <div class="bar-inner">
+      <a class="wordmark" href="#dispatch" aria-label="Relay Dispatch"><span class="brand-icon" data-icon="relay"></span><span>relay<span class="brand-dot">.</span></span></a>
+      <form class="search" id="search" role="search">
+        <label class="search-field"><span data-icon="search"></span><input id="search-input" type="search" aria-label="Find a shipment" placeholder="Find a shipment by ID or name" autocomplete="off" required></label>
+        <button class="search-button" type="submit">Find order</button>
+        <div class="search-feedback" id="search-feedback" role="status" hidden></div>
+      </form>
+      <nav class="navigation" aria-label="Workspace">
+        <button class="nav selected" data-board="orders"><span data-icon="box"></span><span>Shipments</span></button>
+        <button class="nav" data-board="couriers"><span data-icon="users"></span><span>Couriers</span></button>
+        <button class="nav" type="button" data-open="auction"><span data-icon="audit"></span><span>Auction</span></button>
+      </nav>
+      <div class="bar-actions"><span class="mode"><i></i> Simulation</span><button class="square subtle" data-open="about" data-icon="help" type="button" title="About the simulation" aria-label="About the simulation"></button></div>
+    </div>
+  </header>
+  <main class="workspace" id="dispatch">
+    <header class="page-header">
+      <div class="headline"><div class="eyebrow" id="district">Riverside district</div><h1>Delivery center</h1><p id="batch-summary"></p></div>
+      <div class="header-actions">
+        <label class="scenario"><span data-icon="layers"></span><select id="scenario" aria-label="Scenario"><option value="city">Riverside dispatch</option><option value="thesis">Thesis example</option><option value="offline">Thesis · C1 unavailable</option></select><span class="chevron" aria-hidden="true">⌄</span></label>
+        <button class="button primary" id="replay" type="button"><span data-icon="reset"></span><span>Replay simulation</span></button>
+      </div>
+    </header>
+
+    <nav class="journey" aria-label="Simulation stages">
+      <button class="journey-step" data-stage="build" type="button"><span class="journey-icon" data-icon="layers"></span><span class="journey-copy"><strong>Group orders</strong><small>Scan pickup points</small></span><span class="journey-time">0–10s</span></button>
+      <span class="journey-arrow" aria-hidden="true" data-icon="arrow"></span>
+      <button class="journey-step" data-stage="delivery" type="button"><span class="journey-icon" data-icon="truck"></span><span class="journey-copy"><strong>Deliver orders</strong><small>Pickup and drop-off</small></span><span class="journey-time">10–20s</span></button>
+    </nav>
+
+    <div class="operations">
+      <section class="map-card" aria-labelledby="map-title">
+        <div class="map-surface" id="map-surface">
+          <canvas id="network-map" role="img" aria-label="Schematic dispatch map. Select shipments and drivers using the board next to the map."></canvas>
+          <div class="map-heading"><div class="map-live" id="map-status"><i></i></div><h2 id="map-title">Riverside network</h2><p id="map-subtitle"></p></div>
+          <div class="map-controls" aria-label="Map zoom"><button class="square" id="zoom-in" type="button" data-icon="plus" title="Zoom in" aria-label="Zoom in"></button><button class="square" id="zoom-out" type="button" data-icon="minus" title="Zoom out" aria-label="Zoom out"></button><button class="square" id="zoom-reset" type="button" data-icon="target" title="Reset map view" aria-label="Reset map view"></button></div>
+          <div class="map-bottom">
+            <div class="map-legend" id="map-legend" aria-label="Map symbols"></div>
+            <button class="focus-map" id="clear-focus" type="button" hidden><span id="focus-label"></span><span data-icon="close"></span></button>
+          </div>
+        </div>
+        <section class="playback" aria-label="Replay controls">
+          <button id="play" class="square play" type="button" data-icon="pause" title="Pause" aria-label="Pause"></button>
+          <div class="timeline-wrap">
+            <div class="timeline-top"><span id="event" aria-live="polite"></span><output for="timeline" id="time">00:00 <span>/ 00:20</span></output></div>
+            <label class="timeline-control"><input id="timeline" type="range" min="0" max="20" step="0.05" value="0" aria-label="Replay position"><span class="timeline-marker" style="--at:50%"></span></label>
+          </div>
+          <label class="speed"><select id="speed" aria-label="Replay speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+        </section>
+      </section>
+
+      <section class="desk" aria-labelledby="desk-title" id="desk">
+        <header class="desk-head"><div class="desk-title"><h2 id="desk-title">Pickup scan</h2><p id="desk-description"></p></div><span class="desk-icon" id="desk-icon" data-icon="layers"></span></header>
+        <div class="desk-summary" id="desk-hero" aria-label="Batch progress"></div>
+        <nav class="filter" id="filter" aria-label="Filter the board" hidden></nav>
+        <div class="board" id="board"></div>
+        <footer class="desk-foot"><span id="desk-summary"></span><button class="plain" id="show-all" type="button" hidden>Show all</button></footer>
+      </section>
+    </div>
+    <footer class="workspace-foot"><span id="source-note"></span><button class="plain" data-open="about" type="button">Model notes <span aria-hidden="true">↗</span></button></footer>
+  </main>
+
+  <dialog id="details" aria-labelledby="dialog-title">
+    <header class="dialog-head"><div><h2 id="dialog-title"></h2><p id="dialog-subtitle"></p></div><button id="close-dialog" class="square" type="button" data-icon="close" title="Close" aria-label="Close"></button></header>
+    <div id="dialog-tabs" class="dialog-tabs"></div>
+    <div class="dialog-body" id="dialog-body"></div>
+  </dialog>
+  <div id="video-caption" hidden aria-hidden="true"></div>
+  <script>
+'use strict';
+
+const RelayModel = (() => {
+  const lower = 18;
+  const upper = 25;
+  // Integer costs are exact for the half-dollar report steps offered in the UI.
+  const unit = 120;
+
+  function makeOrders(rows) {
+    return rows.map(([id, name, pickup, drop, fleet]) => ({ id, name, pickup, drop, fleet }));
+  }
+
+  function makeDrivers(rows) {
+    return rows.map(([id, name, bid, direct, detour]) => ({
+      id, name, bid, direct, detour,
+      type: direct ? 'Occasional driver' : 'Gigworker',
+      style: direct ? 'casual' : 'gig',
+    }));
+  }
+
+  function makeRoutes(rows) {
+    return rows.map(([id, driver, bundle, km, min]) => ({
+      id, driver, bundle, km, min,
+      stops: [...bundle].map(order => 'P' + order).concat([...bundle].map(order => 'D' + order)),
+    }));
+  }
+
+  // Coefficients and reports from Chapter 4, Section 4.4.
+  const thesis = {
+    orders: makeOrders([
+      ['A', 'Studio supplies', 'North Market', 'Cedar Quarter', 15],
+      ['B', 'Apparel parcel', 'Market Arcade', 'Riverside Loft', 45],
+      ['C', 'Bookshop stock', 'South Exchange', 'Eastbank Library', 40],
+      ['D', 'Home essentials', 'Juniper Yard', 'Eastbank Homes', 50],
+    ]),
+    drivers: makeDrivers([
+      ['G1', 'Linh', 20], ['G2', 'Minh', 24],
+      ['C1', 'An', 18, [10, 30], 20], ['C2', 'Vy', 22, [8, 24], 18],
+    ]),
+    routes: makeRoutes([
+      ['R1', 'G1', 'A', 12, 36], ['R2', 'G1', 'B', 16, 48], ['R3', 'G1', 'AB', 22, 72],
+      ['R4', 'G2', 'C', 10, 30], ['R5', 'G2', 'D', 14, 42], ['R6', 'G2', 'CD', 20, 60],
+      ['R7', 'C1', 'B', 4, 15], ['R8', 'C1', 'BC', 6, 20], ['R9', 'C2', 'D', 3, 15],
+    ]),
+  };
+
+  // Illustrative dispatch case built for the city replay.
+  const city = {
+    orders: makeOrders([
+      ['A', 'Studio supplies', 'Cedar Market', 'Indigo Studios', 18],
+      ['B', 'Apparel parcel', 'Mill Arcade', 'Foundry Apartments', 27],
+      ['C', 'Workshop tools', 'Juniper Hardware', 'Southbank Works', 24],
+      ['D', 'Floral cartons', 'Orchid Depot', 'Glasshouse Café', 28],
+      ['E', 'Coffee stock', 'Rail Yard Roasters', 'Assembly Coffee', 22],
+      ['F', 'Bookshop stock', 'Station Press', 'Paper & Co.', 25],
+      ['G', 'Home essentials', 'Canal Supply', 'Pier Apartments', 30],
+      ['H', 'Audio equipment', 'Soundhouse', 'Harbour Theatre', 21],
+      ['I', 'Grocery tote', 'Evening Market', 'Linden House', 26],
+      ['J', 'Ceramic parcel', 'Clay Studio', 'Gallery Eight', 36],
+      ['K', 'Fabric samples', 'Spindle Works', 'Atelier North', 34],
+      ['L', 'Art supplies', 'Sketch Depot', 'Field Workshop', 21],
+      ['M', 'Office supplies', 'West Distribution', 'Elm Business Park', 10],
+      ['N', 'Print materials', 'East Distribution', 'Market Hall', 11],
+    ]),
+    drivers: makeDrivers([
+      ['G1', 'Linh', 20], ['G2', 'Minh', 24], ['G3', 'Quân', 21.5], ['G4', 'Hân', 19], ['G5', 'Bảo', 25],
+      ['C1', 'An', 18, [10, 30], 20], ['C2', 'Vy', 22, [8, 24], 18],
+      ['C3', 'Tú', 20.5, [12, 36], 20], ['C4', 'Trang', 23, [9, 27], 26],
+    ]),
+    routes: makeRoutes([
+      ['R01', 'G1', 'A', 6, 19], ['R02', 'G1', 'B', 7, 22], ['R03', 'G1', 'AB', 10, 30],
+      ['R04', 'G1', 'AF', 15, 46], ['R05', 'G1', 'M', 10, 30],
+      ['R06', 'G2', 'C', 7, 23], ['R07', 'G2', 'D', 8, 22], ['R08', 'G2', 'CD', 12, 34],
+      ['R09', 'G2', 'DG', 17, 41],
+      ['R10', 'G3', 'E', 5, 16], ['R11', 'G3', 'F', 6, 20], ['R12', 'G3', 'EF', 10, 30],
+      ['R13', 'G3', 'EH', 15, 42],
+      ['R14', 'G4', 'G', 8, 22], ['R15', 'G4', 'H', 6, 18], ['R16', 'G4', 'GH', 11, 31],
+      ['R17', 'G4', 'N', 11, 32],
+      ['R18', 'G5', 'A', 7, 25], ['R19', 'G5', 'C', 11, 35], ['R20', 'G5', 'F', 11, 37],
+      ['R21', 'G5', 'G', 12, 34], ['R22', 'G5', 'CF', 16, 48], ['R23', 'G5', 'HI', 14, 43],
+      ['R24', 'C1', 'I', 3, 12], ['R25', 'C1', 'B', 4, 16], ['R26', 'C1', 'BI', 12, 20],
+      ['R27', 'C2', 'J', 4, 14], ['R28', 'C2', 'K', 4, 13], ['R29', 'C2', 'JK', 6, 18],
+      ['R30', 'C2', 'BH', 7, 17],
+      ['R31', 'C3', 'L', 3, 11], ['R32', 'C3', 'D', 7, 16], ['R33', 'C3', 'KL', 9, 19],
+      ['R34', 'C4', 'I', 6, 17], ['R35', 'C4', 'K', 5, 16], ['R36', 'C4', 'L', 5, 14],
+      ['R37', 'C4', 'N', 9, 22], ['R38', 'C4', 'JL', 9, 25],
+    ]),
+  };
+
+  const routeCost = (route, bid) => 60 * route.km + 2 * bid * route.min;
+  const defaultBids = batch => Object.fromEntries(batch.activeDrivers.map(driver => [driver.id, driver.bid]));
+  const toMoney = value => '$' + (value / unit).toFixed(2);
+
+  // Maximize the gap between a route cost and the lower envelope of alternatives.
+  // The gap is piecewise linear, so endpoints and line crossings suffice.
+  function screen(pool, fleetCost) {
+    return pool.map(route => {
+      const target = { fixed: 60 * route.km, slope: 2 * route.min };
+      const alternatives = [{ id: 'Fleet', fixed: fleetCost(route.bundle), slope: 0 }];
+      for (const other of pool) {
+        if (other === route || other.driver !== route.driver) continue;
+        if (![...other.bundle].every(order => route.bundle.includes(order))) continue;
+        const remaining = [...route.bundle].filter(order => !other.bundle.includes(order)).join('');
+        alternatives.push({ id: other.id, fixed: 60 * other.km + fleetCost(remaining), slope: 2 * other.min });
+      }
+      const bids = [lower, upper];
+      for (const [i, first] of alternatives.entries()) {
+        for (const second of alternatives.slice(i + 1)) {
+          if (first.slope === second.slope) continue;
+          const crossing = (second.fixed - first.fixed) / (first.slope - second.slope);
+          if (crossing > lower && crossing < upper) bids.push(crossing);
+        }
+      }
+      const at = (line, bid) => line.fixed + line.slope * bid;
+      let best = { margin: -Infinity };
+      for (const bid of bids) {
+        const alternative = alternatives.reduce((a, b) => at(b, bid) < at(a, bid) ? b : a);
+        const margin = at(alternative, bid) - at(target, bid);
+        if (margin > best.margin) best = { margin, bid, alternative: alternative.id, alternativeCost: at(alternative, bid), routeCost: at(target, bid) };
+      }
+      return { route, ...best, keep: best.margin > 1e-8 };
+    });
+  }
+
+  function createBatch(id = 'city') {
+    const labels = { city: 'Riverside city', thesis: 'Thesis example', offline: 'Thesis · C1 unavailable' };
+    if (!Object.hasOwn(labels, id)) throw new RangeError('Unknown dispatch scenario: ' + id);
+    const data = id === 'city' ? city : thesis;
+    const { orders, drivers } = data;
+    const activeDrivers = drivers.filter(driver => id !== 'offline' || driver.id !== 'C1');
+    const byOrder = Object.fromEntries(orders.map(order => [order.id, order]));
+    const byDriver = Object.fromEntries(drivers.map(driver => [driver.id, driver]));
+    const orderBits = Object.fromEntries(orders.map((order, index) => [order.id, 1 << index]));
+    const fleetCost = bundle => [...bundle].reduce((sum, order) => sum + unit * byOrder[order].fleet, 0);
+    const allFleet = fleetCost(orders.map(order => order.id).join(''));
+    const pool = data.routes.filter(route => activeDrivers.some(driver => driver.id === route.driver));
+    const screening = screen(pool, fleetCost);
+    const kept = screening.filter(row => row.keep).map(row => row.route);
+    const keptIds = new Set(kept.map(route => route.id));
+    const routeEntries = activeDrivers.map(driver => pool.filter(route => route.driver === driver.id).map((route, index) => ({
+      route,
+      rank: index + 1,
+      mask: [...route.bundle].reduce((mask, order) => mask | orderBits[order], 0),
+      avoidedFleet: fleetCost(route.bundle),
+      pruned: Number(!keptIds.has(route.id)),
+    })));
+    return { id, label: labels[id], orders, drivers, activeDrivers, pool, screening, kept, keptIds,
+      byOrder, byDriver, routeById: Object.fromEntries(pool.map(route => [route.id, route])),
+      orderBits, fleetCost, allFleet, routeEntries };
+  }
+
+  // After processing a driver, equality of covered-order masks implies identical
+  // remaining choices. Retain that state's best allocation and count all paths.
+  // Ties use the public screen and a fixed rank in the original driver route list.
+  function solve(batch, quotedEntries, radix, restricted, exclude) {
+    const slots = 1 << batch.orders.length;
+    const makeLayer = () => ({
+      masks: [], value: new Float64Array(slots), count: new Float64Array(slots),
+      code: new Float64Array(slots), pruned: new Uint8Array(slots),
+    });
+    let previous = makeLayer();
+    let next = makeLayer();
+    previous.masks.push(0);
+    previous.count[0] = 1;
+    const participants = quotedEntries.filter((_, index) => batch.activeDrivers[index].id !== exclude);
+
+    for (const driverRoutes of participants) {
+      const choices = restricted ? driverRoutes.filter(entry => !entry.pruned) : driverRoutes;
+      next.value.fill(Infinity);
+      next.masks.length = 0;
+      for (const mask of previous.masks) {
+        const base = previous.code[mask] * radix;
+        const cost = previous.value[mask];
+        const before = previous.pruned[mask];
+        const ways = previous.count[mask];
+        for (const entry of choices) {
+          if (mask & entry.mask) continue;
+          const covered = mask | entry.mask;
+          const value = cost + entry.delta;
+          const pruned = before + entry.pruned;
+          const code = base + entry.rank;
+          const currentValue = next.value[covered];
+          if (currentValue === Infinity) {
+            next.masks.push(covered);
+            next.count[covered] = 0;
+          }
+          next.count[covered] += ways;
+          if (value < currentValue || (value === currentValue && (pruned < next.pruned[covered] || (pruned === next.pruned[covered] && code < next.code[covered])))) {
+            next.value[covered] = value;
+            next.pruned[covered] = pruned;
+            next.code[covered] = code;
+          }
+        }
+      }
+      [previous, next] = [next, previous];
+    }
+
+    let bestMask = 0;
+    let count = 0;
+    for (const mask of previous.masks) {
+      count += previous.count[mask];
+      const value = previous.value[mask];
+      const bestValue = previous.value[bestMask];
+      if (value < bestValue || (value === bestValue && (previous.pruned[mask] < previous.pruned[bestMask] || (previous.pruned[mask] === previous.pruned[bestMask] && previous.code[mask] < previous.code[bestMask])))) bestMask = mask;
+    }
+    let code = previous.code[bestMask];
+    const selected = [];
+    for (let index = participants.length - 1; index >= 0; index -= 1) {
+      const rank = code % radix;
+      if (rank) selected.push(participants[index][rank].route);
+      code = Math.floor(code / radix);
+    }
+    selected.reverse();
+    const fleet = batch.orders.filter(order => !(bestMask & batch.orderBits[order.id])).map(order => order.id).join('');
+    const fleetValue = batch.fleetCost(fleet);
+    const value = batch.allFleet + previous.value[bestMask];
+    return { selected, fleet, value, fleetValue, quoted: value - fleetValue, count };
+  }
+
+  function clear(batch, bids) {
+    const idle = { rank: 0, mask: 0, pruned: 0, delta: 0 };
+    const quoted = batch.routeEntries.map(entries => [
+      idle, ...entries.map(entry => ({ ...entry, delta: routeCost(entry.route, bids[entry.route.driver]) - entry.avoidedFleet })),
+    ]);
+    const radix = Math.max(...quoted.map(entries => entries.length));
+    const optimum = solve(batch, quoted, radix, true);
+    const full = solve(batch, quoted, radix, false);
+    const removals = batch.activeDrivers.map(driver => ({
+      driver,
+      reduced: solve(batch, quoted, radix, true, driver.id),
+      complete: solve(batch, quoted, radix, false, driver.id),
+    }));
+    const payments = optimum.selected.map(route => {
+      const removed = removals.find(entry => entry.driver.id === route.driver).reduced;
+      const offered = routeCost(route, bids[route.driver]);
+      return { route, removed, quoted: offered, amount: offered + removed.value - optimum.value };
+    });
+    const payout = payments.reduce((sum, entry) => sum + entry.amount, 0);
+    const verified = full.value === optimum.value && removals.every(entry => entry.complete.value === entry.reduced.value);
+    return { optimum, full, removals, payments, payout, outlay: payout + optimum.fleetValue, verified };
+  }
+
+  return { lower, upper, unit, defaultBids, routeCost, toMoney, createBatch, clear };
+})();
+</script>
+  <script>
+'use strict';
+
+const RelayNetwork = (() => {
+  const palette = {
+    G1: '#bff184', G2: '#65c7fb', G3: '#c7a9ff', G4: '#ff997d', G5: '#9aabc3',
+    C1: '#f4c86d', C2: '#72e7d2', C3: '#f798c5', C4: '#9aabc3', F1: '#cfdbf4', F2: '#b7c8ea',
+  };
+  const points = {
+    PA: [185, 235], DA: [356, 151], PB: [302, 277], DB: [483, 218],
+    PC: [246, 435], DC: [374, 515], PD: [373, 373], DD: [523, 456],
+    PE: [691, 160], DE: [807, 108], PF: [765, 200], DF: [931, 218],
+    PG: [696, 441], DG: [866, 551], PH: [824, 424], DH: [1015, 384],
+    PI: [154, 533], DI: [344, 600], PJ: [535, 326], DJ: [701, 320],
+    PK: [804, 312], DK: [928, 275], PL: [980, 492], DL: [1056, 207],
+    PM: [130, 334], DM: [239, 136], PN: [659, 528], DN: [775, 604],
+    G1: [124, 231], G2: [201, 475], G3: [657, 123], G4: [664, 461], G5: [447, 111],
+    C1: [118, 586], C2: [480, 345], C3: [1063, 525], C4: [1007, 125],
+    H1: [431, 628], H2: [978, 245], H3: [1092, 156], H4: [1088, 292],
+    F1: [83, 380], F2: [653, 580],
+  };
+  const compactPoints = {
+    ...points, PB: [302, 300], DB: [714, 279], PC: [438, 423], DC: [862, 367],
+    PD: [808, 532], DD: [1025, 195], C1: [200, 438], C2: [998, 578], H1: [975, 334], H2: [1092, 158],
+  };
+  const routeTurns = {
+    'R03': { 'G1>PA': [[155, 231], [155, 235]], 'PA>PB': [[232, 235], [232, 277]], 'PB>DA': [[321, 277], [321, 151]], 'DA>DB': [[402, 151], [402, 218]] },
+    'R08': { 'G2>PC': [[217, 475], [217, 435]], 'PC>PD': [[309, 435], [309, 373]], 'PD>DC': [[373, 451], [374, 451]], 'DC>DD': [[447, 515], [447, 456]] },
+    'R12': { 'G3>PE': [[680, 123], [680, 160]], 'PE>PF': [[719, 160], [719, 200]], 'PF>DE': [[783, 200], [783, 108]], 'DE>DF': [[866, 108], [866, 218]] },
+    'R16': { 'G4>PG': [[664, 441]], 'PG>PH': [[750, 441], [750, 424]], 'PH>DG': [[843, 424], [843, 551]], 'DG>DH': [[956, 551], [956, 384]] },
+    'R24': { 'C1>PI': [[118, 533]], 'PI>DI': [[207, 533], [207, 575], [290, 575], [290, 600]], 'DI>H1': [[398, 600], [398, 628]] },
+    'R29': { 'C2>PJ': [[508, 345], [508, 326]], 'PJ>PK': [[557, 326], [576, 312], [651, 312], [670, 320], [747, 320], [747, 312]], 'PK>DJ': [[804, 360], [701, 360]], 'DJ>DK': [[724, 320], [724, 275]], 'DK>H2': [[948, 275], [948, 245]] },
+    'R31': { 'C3>PL': [[1025, 525], [1025, 492]], 'PL>DL': [[980, 442], [1065, 442], [1065, 258], [1056, 258]], 'DL>H3': [[1056, 172], [1092, 172]] },
+    'FM': { 'F1>PM': [[107, 380], [107, 334]], 'PM>DM': [[130, 280], [90, 280], [90, 172], [239, 172]] },
+    'FN': { 'F2>PN': [[659, 580]], 'PN>DN': [[717, 528], [717, 604]] },
+  };
+  const duration = 20;
+  const groupingEnds = 8.25;
+  const screeningEnds = 9.25;
+  const widths = { left: -160, top: -125, width: 1470, height: 970 };
+  const tone = driver => palette[driver] || '#c2d1e5';
+  const originForFleet = (index, order, batch) => batch.id === 'city' && order === 'N' ? 'F2' : index % 2 ? 'F2' : 'F1';
+  const landmarks = [
+    ['CEDAR QUARTER', 334, 78], ['FOUNDRY', 416, 323], ['EASTBANK', 890, 71],
+    ['SOUTHBANK', 412, 564], ['DOCKLANDS', 913, 615], ['LINDEN PARK', 185, 642],
+    ['NORTH STATION', 983, 173], ['RIVERSIDE', 658, 365],
+  ];
+
+  function connect(a, b) {
+    if ((a[0] < 555 && b[0] > 667) || (b[0] < 555 && a[0] > 667)) {
+      const crossing = (a[1] + b[1]) / 2 < 365 ? 316 : 460;
+      const west = [544, crossing];
+      const east = [672, crossing];
+      const [near, far] = a[0] < b[0] ? [west, east] : [east, west];
+      return [[a[0], crossing], near, far, [b[0], crossing]];
+    }
+    const mid = Math.round((a[0] + b[0]) / 16) * 8;
+    return [[mid, a[1]], [mid, b[1]]];
+  }
+
+  function makePlans(batch, allocation, excludeDriver = null) {
+    const coords = batch.id === 'city' ? points : compactPoints;
+    const list = allocation.selected.map(route => ({ ...route, fleet: false }));
+    for (const [index, order] of Array.from(allocation.fleet).entries()) {
+      list.push({ id: 'F' + order, bundle: order, driver: 'F' + (index + 1), origin: originForFleet(index, order, batch), stops: ['P' + order, 'D' + order], fleet: true });
+    }
+    const plans = list.map((route, index) => {
+      const origin = route.origin || route.driver;
+      const waypoints = [origin, ...route.stops];
+      if (route.driver.startsWith('C')) waypoints.push('H' + route.driver.slice(1));
+      const sections = [];
+      for (let step = 1; step < waypoints.length; step += 1) {
+        const start = waypoints[step - 1];
+        const end = waypoints[step];
+        const chosen = batch.id === 'city' ? routeTurns[route.id]?.[start + '>' + end] : null;
+        const line = [coords[start], ...(chosen || connect(coords[start], coords[end])), coords[end]];
+        const length = line.slice(1).reduce((distance, xy, i) => distance + Math.hypot(xy[0] - line[i][0], xy[1] - line[i][1]), 0);
+        sections.push({ end, line, length });
+      }
+      const delay = [-.22, .38, .64, -.12, .49, -.16, .92, .17, .58][index % 9];
+      const span = [16.4, 17.3, 15.2, 18.12, 10.3, 16.7, 15.15, 9.25, 15.95][index % 9];
+      const weight = sections.reduce((total, leg) => total + Math.sqrt(leg.length), 0);
+      let clock = delay;
+      const timeline = sections.map(section => {
+        const start = clock;
+        clock += span * Math.sqrt(section.length) / weight;
+        return { ...section, start, finish: clock };
+      });
+      return { ...route, timeline, end: clock, color: tone(route.driver), xy: coords[origin] };
+    });
+    const parked = batch.activeDrivers.filter(driver => driver.id !== excludeDriver && !allocation.selected.some(route => route.driver === driver.id)).map(driver => ({ ...driver, xy: coords[driver.id] }));
+    return { plans, coords, parked, orders: batch.orders };
+  }
+
+  function progress(plan, elapsed) {
+    const picked = [];
+    const delivered = [];
+    let xy = plan.xy;
+    let current = null;
+    let latest = null;
+    const trail = [xy];
+    for (const leg of plan.timeline) {
+      if (elapsed < leg.start) break;
+      if (elapsed + 1e-8 >= leg.finish) {
+        trail.push(...leg.line.slice(1));
+        xy = leg.line.at(-1);
+        if (leg.end.startsWith('P')) picked.push(leg.end[1]);
+        if (leg.end.startsWith('D')) delivered.push(leg.end[1]);
+        if (leg.end.startsWith('P') || leg.end.startsWith('D')) latest = { id: leg.end[1], kind: leg.end[0], time: leg.finish };
+        continue;
+      }
+      current = leg;
+      let remaining = (elapsed - leg.start) / (leg.finish - leg.start) * leg.length;
+      for (let i = 1; i < leg.line.length; i += 1) {
+        const a = leg.line[i - 1];
+        const b = leg.line[i];
+        const distance = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (!distance) continue;
+        if (remaining <= distance) {
+          xy = [a[0] + (b[0] - a[0]) * remaining / distance, a[1] + (b[1] - a[1]) * remaining / distance];
+          trail.push(xy);
+          break;
+        }
+        trail.push(b);
+        remaining -= distance;
+      }
+      break;
+    }
+    return { plan, picked, delivered, current, latest, trail, xy, complete: elapsed >= plan.end };
+  }
+
+  function inspect(network, elapsed) {
+    const movements = network.plans.map(plan => progress(plan, elapsed));
+    const orders = new Map();
+    for (const move of movements) {
+      for (const id of move.plan.bundle) {
+        const status = move.delivered.includes(id) ? 'done' : move.picked.includes(id) ? 'onboard' : 'pickup';
+        orders.set(id, { status, move });
+      }
+    }
+    const event = movements.map(move => move.latest).filter(Boolean).sort((a, b) => b.time - a.time)[0];
+    return { network, movements, orders, event, elapsed };
+  }
+
+  function makeGrouping(batch) {
+    const coords = batch.id === 'city' ? points : compactPoints;
+    const groups = batch.activeDrivers.map(driver => {
+      const candidates = batch.pool.filter(route => route.driver === driver.id);
+      // Preview one public candidate per courier, chosen without reading reports.
+      const example = candidates.toSorted((a, b) => b.bundle.length - a.bundle.length || a.id.localeCompare(b.id))[0];
+      const plan = example ? makePlans(batch, { selected: [example], fleet: '' }).plans[0] : null;
+      const pickups = plan?.timeline.filter(leg => leg.end.startsWith('P')) || [];
+      const xy = coords[driver.id];
+      const targets = pickups.map(leg => {
+        const point = coords[leg.end];
+        return { id: leg.end[1], xy: point, distance: Math.hypot(point[0] - xy[0], point[1] - xy[1]) };
+      });
+      const range = Math.max(88, ...targets.map(target => target.distance * 1.15 + 21));
+      return { driver, example, pickups, targets, range, xy, total: candidates.length,
+        kept: candidates.filter(route => batch.keptIds.has(route.id)).length,
+        color: driver.id === 'G5' ? '#ecbf80' : driver.id === 'C4' ? '#adc8ff' : tone(driver.id) };
+    });
+    return { coords, groups, orders: batch.orders, parked: [] };
+  }
+
+  function inspectGrouping(network, elapsed) {
+    const slot = groupingEnds / network.groups.length;
+    const mode = elapsed < groupingEnds ? 'bundle' : elapsed < screeningEnds ? 'screen' : 'awards';
+    const active = mode === 'bundle' ? Math.min(network.groups.length - 1, Math.floor(elapsed / slot)) : -1;
+    const progress = active < 0 ? 1 : Math.min(1, (elapsed - active * slot) / slot);
+    const built = active < 0 ? network.groups.length : active;
+    return { grouping: true, network, elapsed, mode, active, progress, built, movements: [] };
+  }
+
+  function scanAt(group, progress) {
+    const radius = group.range * Math.min(1, progress / .82);
+    const detected = group.targets.filter(target => target.distance <= radius);
+    return { radius, detected };
+  }
+
+  const trace = (ctx, line) => {
+    ctx.beginPath();
+    ctx.moveTo(...line[0]);
+    for (const xy of line.slice(1)) ctx.lineTo(...xy);
+  };
+  function stroke(ctx, line, width, color, dash = []) {
+    if (line.length < 2) return;
+    trace(ctx, line);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.setLineDash(dash);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  function paintPoly(ctx, points, fill) {
+    trace(ctx, points);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
+  function drawGrouping(ctx, frame, selection, unit, handheld) {
+    const { groups, coords, orders } = frame.network;
+    const selected = selection?.kind === 'driver' ? groups.findIndex(group => group.driver.id === selection.id) : -1;
+    const active = selected >= 0 ? selected : frame.active;
+    const current = groups[active];
+    const progress = selected >= 0 ? 1 : frame.progress;
+    const scan = current ? scanAt(current, progress) : null;
+    const hits = new Set(scan?.detected.map(target => target.id));
+
+    function card(label, xy, color, size, fill, alpha = 1) {
+      ctx.save();
+      ctx.translate(...xy);
+      ctx.scale(unit, unit);
+      ctx.globalAlpha = alpha;
+      ctx.font = `700 ${size}px Segoe UI, sans-serif`;
+      const width = ctx.measureText(label).width + size + 4;
+      const height = size + 8;
+      ctx.beginPath();
+      ctx.roundRect(-width / 2, -height / 2, width, height, 4);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = .8;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = color;
+      ctx.fillText(label, 0, .6);
+      ctx.restore();
+    }
+
+    function marker(xy, radius, strokeColor, fill) {
+      ctx.beginPath();
+      ctx.arc(...xy, radius * unit, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = 1.2 * unit;
+      ctx.strokeStyle = strokeColor;
+      ctx.stroke();
+    }
+
+    for (const group of groups.slice(0, frame.built)) {
+      if (group === current) continue;
+      const line = [group.xy, ...group.pickups.flatMap(leg => leg.line.slice(1))];
+      stroke(ctx, line, 3.2 * unit, '#0a1829a0');
+      stroke(ctx, line, 1.5 * unit, group.color + '67', [5 * unit, 3.8 * unit]);
+    }
+
+    if (current && scan.radius > 0) {
+      const [x, y] = current.xy;
+      const color = current.color;
+      const radius = scan.radius;
+      const finish = Math.max(0, (progress - .82) / .18);
+      const opacity = selected >= 0 ? .48 : 1 - .53 * finish;
+      const heading = progress * Math.PI * 2.12 - Math.PI * .75;
+      const spread = Math.PI * .42;
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      glow.addColorStop(0, color + '15');
+      glow.addColorStop(.78, color + '05');
+      glow.addColorStop(.95, color + '21');
+      glow.addColorStop(1, color + '0c');
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, 2 * Math.PI);
+      ctx.fillStyle = glow;
+      ctx.fill();
+      ctx.lineWidth = 1.65 * unit;
+      ctx.strokeStyle = color + 'b5';
+      ctx.stroke();
+
+      const sweep = ctx.createConicGradient(heading - spread, x, y);
+      sweep.addColorStop(0, color + '03');
+      sweep.addColorStop(spread / Math.PI / 2, color + '47');
+      sweep.addColorStop(1, color + '03');
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.arc(x, y, radius, heading - spread, heading);
+      ctx.closePath();
+      ctx.fillStyle = sweep;
+      ctx.fill();
+      stroke(ctx, [[x, y], [x + Math.cos(heading) * radius, y + Math.sin(heading) * radius]], 1.4 * unit, color + 'ad');
+      if (radius > 20 * unit) {
+        ctx.beginPath();
+        ctx.arc(x, y, radius * .72, 0, 2 * Math.PI);
+        ctx.lineWidth = 1 * unit;
+        ctx.strokeStyle = color + '43';
+        ctx.setLineDash([3 * unit, 4 * unit]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+
+      for (const leg of current.pickups) {
+        if (!hits.has(leg.end[1])) break;
+        stroke(ctx, leg.line, 6.3 * unit, '#101d2bee');
+        stroke(ctx, leg.line, 4.9 * unit, color + '35');
+        stroke(ctx, leg.line, 2.25 * unit, color, [7 * unit, 3 * unit]);
+      }
+      for (const target of scan.detected) {
+        const [tx, ty] = target.xy;
+        stroke(ctx, [[x, y], [tx, ty]], 1.1 * unit, color + '6b', [3 * unit, 5 * unit]);
+      }
+    }
+
+    for (const order of orders) {
+      const xy = coords['P' + order.id];
+      const inBundle = hits.has(order.id);
+      const focused = selection?.kind === 'order' && selection.id === order.id;
+      const color = inBundle ? current.color : focused ? '#ffc66c' : '#b0c7d9';
+      marker(xy, inBundle || focused ? 7 : 4, color, inBundle ? color + '76' : '#1b2f43');
+      if (inBundle) {
+        const target = current.targets.find(point => point.id === order.id);
+        const distancePast = (scan.radius - target.distance) / unit;
+        const bloom = Math.min(1, Math.max(0, 1 - distancePast / 44));
+        if (bloom > 0) marker(xy, 11 + 4 * (1 - bloom), color + '89', color + '23');
+        const [x, y] = xy;
+        const width = (handheld ? 9 : 12) * unit;
+        for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+          stroke(ctx, [[x + sx * width * .55, y + sy * width], [x + sx * width, y + sy * width], [x + sx * width, y + sy * width * .55]], 1.25 * unit, color);
+        }
+      }
+      if (inBundle || focused || !handheld) {
+        const labelXY = [xy[0], xy[1] + (inBundle ? 21 : 12) * unit];
+        card(order.id, labelXY, color, inBundle || focused ? 10 : 8, '#0e1d2d', inBundle || focused ? 1 : .62);
+      }
+    }
+
+    for (const [index, group] of groups.entries()) {
+      const enriched = index === active;
+      const built = index < frame.built;
+      const color = enriched || built ? group.color : '#8ca2b9';
+      if (enriched) marker(group.xy, 19 + .8 * Math.sin(progress * Math.PI), color + '7b', color + '1c');
+      marker(group.xy, enriched ? 11 : built ? 6 : 5, color, enriched ? '#243950' : '#14283c');
+      const idPosition = [group.xy[0], group.xy[1] - (enriched ? 20 : 13) * unit];
+      if (enriched || !handheld) card(group.driver.id, idPosition, color, enriched ? 10 : 8, '#102033');
+      if (built && !enriched && !handheld && group.example) {
+        card(group.example.bundle.split('').join('+'), [group.xy[0], group.xy[1] + 13 * unit], color, 8, '#102033', .76);
+      }
+    }
+    if (hits.size) {
+      const detected = current.targets.filter(target => hits.has(target.id)).map(target => target.id).join('+');
+      card(detected, [current.xy[0], current.xy[1] + 22 * unit], current.color, 10, '#20364d');
+    }
+  }
+  function blockGrid(ctx, outline, seed, angle, cellWidth, cellHeight) {
+    ctx.save();
+    trace(ctx, outline);
+    ctx.closePath();
+    ctx.clip();
+    ctx.translate(seed * 14, seed * 5);
+    ctx.rotate(angle);
+    for (let y = -230; y < 920; y += cellHeight + 8) {
+      for (let x = -340; x < 1490; x += cellWidth + 7) {
+        const hash = Math.abs(Math.floor(x * 29 + y * 53 + seed * 101)) % 17;
+        ctx.fillStyle = ['#1c3348', '#1a3044', '#1e3549', '#1a2e40'][hash % 4];
+        ctx.fillRect(x, y, cellWidth, cellHeight);
+        ctx.strokeStyle = '#30485c';
+        ctx.lineWidth = .6;
+        ctx.strokeRect(x + .4, y + .4, cellWidth - .8, cellHeight - .8);
+        for (let bx = 3; bx < cellWidth - 6; bx += 10) {
+          const offset = (hash * 3 + bx) % 7;
+          ctx.fillStyle = hash % 3 ? '#243e52' : '#2a4559';
+          ctx.fillRect(x + bx, y + 4 + offset, 5 + hash % 4, cellHeight - 9 - offset);
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function park(ctx, outline, labelAt) {
+    paintPoly(ctx, outline, '#193d42');
+    ctx.save();
+    trace(ctx, outline);
+    ctx.closePath();
+    ctx.strokeStyle = '#355758';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.clip();
+    for (let i = 0; i < 37; i += 1) {
+      const x = labelAt[0] + (i * 43 % 150) - 75;
+      const y = labelAt[1] + (i * 29 % 120) - 60;
+      ctx.beginPath();
+      ctx.arc(x, y, i % 4 + 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = i % 2 ? '#2b5250' : '#244c49';
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function baseMap() {
+    const canvas = document.createElement('canvas');
+    const scale = 1.35;
+    canvas.width = widths.width * scale;
+    canvas.height = widths.height * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+    ctx.translate(-widths.left, -widths.top);
+    const ground = ctx.createLinearGradient(0, 0, 1140, 680);
+    ground.addColorStop(0, '#173043');
+    ground.addColorStop(.65, '#172b3e');
+    ground.addColorStop(1, '#141f32');
+    ctx.fillStyle = ground;
+    ctx.fillRect(widths.left, widths.top, widths.width, widths.height);
+    blockGrid(ctx, [[-200,-170],[575,-170],[576,136],[490,218],[307,215],[-210,273]], 1, -.11, 37, 21);
+    blockGrid(ctx, [[-200,255],[316,198],[513,234],[609,393],[410,486],[-210,480]], 2, .14, 28, 23);
+    blockGrid(ctx, [[-200,465],[388,442],[555,412],[613,785],[-210,870]], 3, -.12, 43, 23);
+    blockGrid(ctx, [[574,-180],[1450,-180],[1450,245],[893,270],[620,226]], 4, .125, 36, 19);
+    blockGrid(ctx, [[615,219],[877,246],[1410,221],[1410,440],[965,493],[615,451]], 5, -.145, 27, 21);
+    blockGrid(ctx, [[620,434],[950,455],[1410,425],[1410,850],[570,850]], 6, .155, 45, 27);
+
+    park(ctx, [[65,68],[152,61],[178,111],[148,155],[64,176],[42,138]], [116,114]);
+    park(ctx, [[175,587],[249,574],[276,624],[237,681],[126,681],[123,620]], [195,637]);
+    park(ctx, [[714,79],[767,73],[809,111],[781,144],[693,141],[684,101]], [748,111]);
+    park(ctx, [[841,472],[906,451],[945,480],[925,531],[866,534]], [892,495]);
+    park(ctx, [[440,364],[502,347],[543,369],[540,415],[473,437],[431,406]], [488,395]);
+    park(ctx, [[1080,290],[1183,271],[1210,334],[1172,384],[1092,372]], [1145,327]);
+
+    const water = new Path2D('M548 -170 C524 -20 625 38 580 135 C538 225 554 247 580 309 C616 397 543 432 563 516 C576 581 626 620 556 850 L675 850 C733 630 660 563 652 505 C642 438 701 390 668 299 C647 242 631 208 661 147 C706 59 631 -11 646 -170 Z');
+    ctx.strokeStyle = '#34596a';
+    ctx.lineWidth = 9;
+    ctx.stroke(water);
+    ctx.strokeStyle = '#254658';
+    ctx.lineWidth = 5;
+    ctx.stroke(water);
+    const river = ctx.createLinearGradient(542, 0, 689, 0);
+    river.addColorStop(0, '#0e2034');
+    river.addColorStop(.55, '#10283e');
+    river.addColorStop(1, '#102037');
+    ctx.fillStyle = river;
+    ctx.fill(water);
+    ctx.save();
+    ctx.clip(water);
+    for (let y = -80; y <= 865; y += 14) {
+      stroke(ctx, [[510, y + 13], [727, y - 13]], .65, '#18364d');
+    }
+    ctx.restore();
+
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const corridors = [
+      '-170,183 72,173 239,172 356,151 472,147 562,115', '-150,343 130,334 241,307 302,277 442,279 557,258',
+      '-140,438 73,425 186,399 309,373 481,369 557,358', '-130,579 118,586 290,575 447,515 523,456 552,453',
+      '90,-90 90,280 107,380 118,586 199,702', '234,-75 239,136 232,235 217,435 207,533 214,731',
+      '326,-50 321,277 309,373 374,515 344,600 344,746', '424,-80 402,218 417,308 447,515 431,628 485,744',
+      '523,-70 507,202 508,345 519,386 523,456 518,594 555,777',
+      '644,164 719,160 783,108 866,108 1056,107 1290,144', '663,220 765,200 866,218 931,218 1056,207 1270,213',
+      '662,321 724,320 804,312 928,275 1056,258 1290,283', '667,432 750,441 824,424 956,384 1065,402 1300,393',
+      '650,523 717,528 866,551 956,551 1025,525 1265,523', '659,660 775,604 976,635 1280,594',
+      '717,-75 714,109 719,200 724,320 717,528 775,604 777,828', '793,-75 807,108 804,312 843,424 866,551 844,751',
+      '930,-120 931,218 928,275 956,384 956,551 997,799', '1069,-80 1092,156 1056,258 1065,442 1063,525 1075,758',
+    ];
+    const roads = corridors.map(line => line.split(' ').map(xy => xy.split(',').map(Number)));
+    const bridges = [[[483,316],[557,316],[581,313],[651,314],[688,321],[724,320]],[[511,459],[552,457],[672,457],[732,441]]];
+    for (const [index, line] of roads.entries()) {
+      stroke(ctx, line, index % 3 ? 5.6 : 7.5, '#112637');
+      stroke(ctx, line, index % 3 ? 3.5 : 5, index % 3 ? '#36546a' : '#406179');
+    }
+    for (const bridge of bridges) {
+      stroke(ctx, bridge, 9, '#15283d');
+      stroke(ctx, bridge, 6.5, '#517185');
+      stroke(ctx, bridge, .9, '#87a0a5', [4,5]);
+    }
+    const rail = [[-100,667],[81,701],[298,706],[430,677],[564,676],[664,668],[795,692],[1000,688],[1280,641]];
+    stroke(ctx, rail, 9, '#142537');
+    stroke(ctx, rail, 3, '#354e62');
+    stroke(ctx, rail, 1.1, '#6e8090', [2,5]);
+
+    ctx.textAlign = 'center';
+    ctx.font = '650 11px Segoe UI, sans-serif';
+    ctx.fillStyle = '#91acbd';
+    ctx.letterSpacing = '2px';
+    for (const [text, x, y] of landmarks) ctx.fillText(text, x, y);
+    ctx.letterSpacing = '1px';
+    ctx.save();
+    ctx.translate(606, 237);
+    ctx.rotate(1.18);
+    ctx.fillStyle = '#78a1be';
+    ctx.font = 'italic 13px Georgia, serif';
+    ctx.fillText('Riverside Canal', 0, 0);
+    ctx.restore();
+    ctx.letterSpacing = '0px';
+    return canvas;
+  }
+
+  function attach(canvas, select) {
+    const ctx = canvas.getContext('2d');
+    const back = baseMap();
+    let snapshot, focus, geometry;
+    let zoom = 1;
+    const center = [577, 347];
+    let position = center;
+
+    function draw(frame, selection) {
+      snapshot = frame;
+      focus = selection;
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (!width || !height) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const newWidth = Math.round(width * dpr);
+      const newHeight = Math.round(height * dpr);
+      if (canvas.width !== newWidth || canvas.height !== newHeight) { canvas.width = newWidth; canvas.height = newHeight; }
+      const scale = Math.min(width / 1138, height / 665) * zoom;
+      const dx = width / 2 - position[0] * scale;
+      const dy = height / 2 - position[1] * scale;
+      geometry = { scale, dx, dy };
+      const unit = Math.min(2.45, 1 / scale);
+      const handheld = width < 560;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#172b40';
+      ctx.fillRect(0, 0, width, height);
+      ctx.translate(dx, dy);
+      ctx.scale(scale, scale);
+      ctx.drawImage(back, widths.left, widths.top, widths.width, widths.height);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (frame.grouping) {
+        drawGrouping(ctx, frame, selection, unit, handheld);
+        return;
+      }
+      const active = move => !selection || (selection.kind === 'order' ? move.plan.bundle.includes(selection.id) : move.plan.driver === selection.id);
+
+      for (const move of frame.movements) {
+        const { plan } = move;
+        const line = [plan.xy, ...plan.timeline.flatMap(leg => leg.line.slice(1))];
+        ctx.globalAlpha = active(move) ? 1 : .16;
+        stroke(ctx, line, (handheld ? 3.6 : 5.5) * unit, '#091728c7');
+        stroke(ctx, line, (handheld ? 1.3 : 1.85) * unit, plan.color + '9b', plan.fleet ? [4 * unit, 4 * unit] : []);
+        if (move.trail.length > 1) stroke(ctx, move.trail, (handheld ? 1.8 : 2.65) * unit, plan.color + (move.complete ? 'a2' : 'e2'), plan.fleet ? [5 * unit, 4 * unit] : []);
+        ctx.globalAlpha = 1;
+      }
+
+      function disk(radius, x, y, color, border) {
+        ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = color; ctx.fill();
+        if (border) { ctx.lineWidth = 1.2 * unit; ctx.strokeStyle = border; ctx.stroke(); }
+      }
+
+      function badge(text, xy, color, offset) {
+        ctx.save();
+        ctx.translate(...xy);
+        ctx.scale(unit, unit);
+        ctx.font = '700 9px Segoe UI, sans-serif';
+        const w = ctx.measureText(text).width + 11;
+        const left = -w / 2;
+        ctx.beginPath(); ctx.roundRect(left, offset, w, 15, 4);
+        ctx.fillStyle = '#0e1c2bf7'; ctx.fill();
+        ctx.lineWidth = .85; ctx.strokeStyle = color + '97'; ctx.stroke();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = color; ctx.fillText(text, 0, offset + 7.7);
+        ctx.restore();
+      }
+
+      for (const order of frame.network.orders) {
+        const entry = frame.orders.get(order.id);
+        const color = entry.move.plan.color;
+        const selected = selection?.kind === 'order' && selection.id === order.id;
+        const emphasize = active(entry.move);
+        ctx.globalAlpha = emphasize ? 1 : .21;
+        const pickup = frame.network.coords['P' + order.id];
+        const drop = frame.network.coords['D' + order.id];
+        disk((selected ? 6.1 : handheld ? 3 : 3.9) * unit, ...pickup, '#102035', color);
+        if (entry.status !== 'pickup') disk(1.55 * unit, ...pickup, color);
+        const size = (selected ? 7 : handheld ? 3.2 : 4.25) * unit;
+        const latest = entry.move.latest;
+        if (latest && latest.kind === 'D' && latest.id === order.id && frame.elapsed - latest.time < .65) {
+          const radius = (7 + (frame.elapsed - latest.time) * 13) * unit;
+          disk(radius, ...drop, color + '28');
+        }
+        ctx.beginPath();
+        ctx.roundRect(drop[0] - size, drop[1] - size, size * 2, size * 2, 2.1 * unit);
+        ctx.fillStyle = entry.status === 'done' ? color : '#14253a'; ctx.fill();
+        ctx.lineWidth = 1.1 * unit; ctx.strokeStyle = color; ctx.stroke();
+        if (entry.status === 'done') {
+          const [x,y] = drop;
+          stroke(ctx, [[x - size * .46, y], [x - size * .1, y + size * .38], [x + size * .52, y - size * .42]], unit, '#122335');
+        }
+        if (selected) { badge(order.id + ' PICKUP', pickup, color, -25); badge(order.id + ' DROP-OFF', drop, color, -25); }
+        ctx.globalAlpha = 1;
+      }
+
+      for (const driver of frame.network.parked) {
+        ctx.globalAlpha = selection && selection.id !== driver.id ? .26 : .76;
+        disk((handheld ? 3.7 : 5) * unit, ...driver.xy, '#20384d', '#9aabc3');
+        if (!handheld || selection?.id === driver.id) badge(driver.id, driver.xy, '#aebbd0', -23);
+        ctx.globalAlpha = 1;
+      }
+      for (const move of frame.movements) {
+        const { plan, xy } = move;
+        const size = (handheld ? 4.8 : 7.8) * unit;
+        ctx.globalAlpha = active(move) ? move.complete ? .85 : 1 : .22;
+        disk(size * 1.65, ...xy, plan.color + '26');
+        disk(size + 1.55 * unit, ...xy, '#0a1729');
+        disk(size, ...xy, plan.color);
+        disk(size * .37, ...xy, '#14273d');
+        if (active(move) && (!handheld || selection)) badge(plan.driver, xy, plan.color, -25);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    function changeZoom(next) {
+      zoom = Math.min(2.2, Math.max(1, next));
+      const order = focus?.kind === 'order' ? snapshot?.network.coords[(snapshot.grouping ? 'P' : 'D') + focus.id] : null;
+      const driver = focus?.kind === 'driver' ? snapshot?.movements.find(move => move.plan.driver === focus.id)?.xy || snapshot?.network.coords[focus.id] : null;
+      position = zoom === 1 ? center : order || driver || center;
+      if (snapshot) draw(snapshot, focus);
+    }
+
+    canvas.addEventListener('click', event => {
+      if (!geometry || !snapshot) return;
+      const bounds = canvas.getBoundingClientRect();
+      const { scale, dx, dy } = geometry;
+      const x = (event.clientX - bounds.left - dx) / scale;
+      const y = (event.clientY - bounds.top - dy) / scale;
+      const targets = snapshot.movements.filter(move => !move.plan.fleet).map(move => ({ xy: move.xy, kind: 'driver', id: move.plan.driver }));
+      targets.push(...snapshot.network.parked.map(driver => ({ xy: driver.xy, kind: 'driver', id: driver.id })));
+      if (snapshot.grouping) targets.push(...snapshot.network.groups.map(group => ({ xy: group.xy, kind: 'driver', id: group.driver.id })));
+      for (const order of snapshot.network.orders) for (const kind of snapshot.grouping ? ['P'] : ['P', 'D']) targets.push({ xy: snapshot.network.coords[kind + order.id], kind: 'order', id: order.id });
+      const nearest = targets.map(target => ({ ...target, distance: Math.hypot(x - target.xy[0], y - target.xy[1]) * scale })).sort((a, b) => a.distance - b.distance)[0];
+      if (nearest?.distance < 13) select({ kind: nearest.kind, id: nearest.id });
+    });
+    new ResizeObserver(() => { if (snapshot) draw(snapshot, focus); }).observe(canvas);
+    return { draw, zoom: delta => changeZoom(zoom + delta), reset: () => changeZoom(1) };
+  }
+
+  return { attach, makePlans, inspect, makeGrouping, inspectGrouping, scanAt, tone, duration };
+})();
+</script>
+  <script>
+'use strict';
+
+(() => {
+  const model = RelayModel;
+  const network = RelayNetwork;
+  const $ = selector => document.querySelector(selector);
+  const { duration } = network;
+  const dispatchStarts = 10;
+  const icons = {
+    relay: 'M4 16l7-8h4l-7 8z M10 16l7-8h3l-7 8z',
+    map: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',
+    users: 'M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2 M21 21v-2a4 4 0 0 0-3-3.9 M17 3.3a4 4 0 0 1 0 7.4 M13.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
+    audit: 'M6 3h8l5 5v13H6z M14 3v6h5 M9 12h7 M9 16h7',
+    box: 'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10 M7.5 5l9 4',
+    layers: 'M3 8l9-5 9 5-9 5z M3 12l9 5 9-5 M3 16l9 5 9-5',
+    help: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M9 9a3 3 0 1 1 6 0c0 2-3 2-3 4 M12 17h.01',
+    reset: 'M3 12a9 9 0 1 1 2.5 6.2 M3 4v8h8', play: 'M8 5v14l11-7z', pause: 'M9 5v14 M15 5v14',
+    plus: 'M5 12h14 M12 5v14', minus: 'M5 12h14',
+    target: 'M12 3v3 M12 18v3 M3 12h3 M18 12h3 M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0z M12 12h.01',
+    close: 'M6 6l12 12 M18 6L6 18',
+    truck: 'M3 6h12v12H3z M15 10h3l3 4v4h-6 M8 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0z M20 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0z',
+    arrow: 'M5 12h14 M13 6l6 6-6 6',
+    search: 'M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0z M14.5 14.5l5.5 5.5',
+    check: 'M5 12l4 4L19 6', scan: 'M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5 M8 12h8',
+  };
+  const statusText = { pickup: 'To pickup', onboard: 'On board', done: 'Delivered' };
+  let batch = model.createBatch('city');
+  let bids = model.defaultBids(batch);
+  let result = model.clear(batch, bids);
+  let allocation = result.optimum;
+  let paths = network.makePlans(batch, allocation);
+  let grouping = network.makeGrouping(batch);
+  let removed = null;
+  let board = 'orders';
+  let filter = 'all';
+  let focus = null;
+  let modal = '';
+  let auditTab = 'settlement';
+  let clock = 0;
+  let speed = 1;
+  let animation = 0;
+  let lastTime;
+  let playing = false;
+  let version = 0;
+  let panelKey = '';
+  const map = network.attach($('#network-map'), setFocus);
+  const money = model.toMoney;
+  const stamp = seconds => '00:' + String(Math.floor(seconds)).padStart(2, '0');
+  const prettyBundle = ids => [...ids].join(' · ');
+  const displayState = (text, style = '') => `<span class="status ${style}">${text}</span>`;
+  const stat = (number, label) => `<div class="stat"><strong>${number}</strong><span>${label}</span></div>`;
+  const tone = id => network.tone(id);
+
+  function drawIcons() {
+    for (const node of document.querySelectorAll('[data-icon]')) {
+      const name = node.dataset.icon;
+      if (node.dataset.drawn === name || !icons[name]) continue;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 48;
+      canvas.setAttribute('aria-hidden', 'true');
+      const ctx = canvas.getContext('2d');
+      ctx.scale(2, 2);
+      ctx.lineCap = ctx.lineJoin = 'round';
+      ctx.lineWidth = 1.7;
+      ctx.strokeStyle = getComputedStyle(node).color;
+      ctx.stroke(new Path2D(icons[name]));
+      node.replaceChildren(canvas);
+      node.dataset.drawn = name;
+    }
+  }
+
+  function updateMode() {
+    $('#district').textContent = batch.id === 'city' ? 'Riverside district' : batch.id === 'offline' ? 'Thesis variation' : 'Thesis case study';
+    $('#map-title').textContent = batch.id === 'city' ? 'Riverside network' : 'Thesis dispatch network';
+    $('#batch-summary').textContent = `${batch.orders.length} orders · ${batch.activeDrivers.length} participating couriers`;
+    $('#source-note').textContent = batch.id === 'city'
+      ? 'Illustrative city scenario · fictional streets and travel timing'
+      : batch.id === 'offline' ? 'Variation of §4.4 with C1 unavailable' : 'Thesis Part I · Chapter 4, §4.4';
+  }
+
+  function setFocus(next) {
+    if (clock < dispatchStarts && next) pause();
+    focus = next && focus?.kind === next.kind && focus.id === next.id ? null : next;
+    render();
+  }
+
+  function setBoard(type) {
+    board = type;
+    filter = 'all';
+    $('#board').scrollTop = 0;
+    render();
+  }
+
+  function row(kind, id, name, info, status, color, emphatic = false) {
+    const isSelected = focus?.kind === kind && focus.id === id;
+    return `<button type="button" class="record${emphatic ? ' building' : ''}" data-focus="${kind}" data-id="${id}" aria-pressed="${isSelected}"><span class="avatar" style="--tone:${color}">${id}</span><span class="record-text"><strong>${name}</strong><small>${info}</small></span>${status}</button>`;
+  }
+
+  function renderPlanning(frame, active, scan) {
+    const groups = frame.network.groups;
+    const candidateCount = groups.slice(0, frame.built).reduce((sum, group) => sum + group.total, 0);
+    $('#desk-title').textContent = 'Pickup scan';
+    $('#desk-description').textContent = `${groups.length} couriers · ${batch.orders.length} pickup orders`;
+    $('#desk-icon').dataset.icon = 'scan';
+    $('#desk').dataset.mode = 'build';
+    if (frame.mode === 'awards') {
+      $('#desk-hero').innerHTML = `<article class="operator-card"><div class="operator-top"><div><span class="operator-label">Dispatch ready</span><strong class="control-count">${allocation.selected.length} routes awarded</strong></div><span class="delivery-mark" data-icon="check"></span></div><p class="operator-sub">${batch.kept.length} public routes locked · ${allocation.fleet.length} fixed-fleet jobs</p></article>`;
+    } else if (frame.mode === 'screen') {
+      $('#desk-hero').innerHTML = `<article class="operator-card"><div class="operator-top"><div><span class="operator-label">Pre-bid screening</span><strong class="control-count">${batch.pool.length} → ${batch.kept.length}</strong></div><span class="delivery-mark" data-icon="layers"></span></div><p class="operator-sub">Listed routes screened using public travel data and fleet prices.</p></article>`;
+    } else if (active) {
+      const hits = new Set(scan.detected.map(target => target.id));
+      const chips = active.targets.map(({ id }) => `<span class="parcel-chip${hits.has(id) ? ' acquired' : ''}"><b>${id}</b>${hits.has(id) ? batch.byOrder[id].name : 'Scanning'}</span>`).join('');
+      const full = hits.size === active.targets.length;
+      $('#desk-hero').innerHTML = `<article class="operator-card" style="--card-accent:${active.color}"><div class="operator-top"><div><span class="operator-label">${full ? 'Candidate bundle found' : 'Scanning pickup points'}</span><strong class="operator-name">${active.driver.name}<span>${active.driver.id}</span></strong></div><div class="scan-gauge" aria-label="${hits.size} of ${active.targets.length} pickups found"><span>${hits.size}/${active.targets.length}</span></div></div><div class="parcel-chips">${chips}</div></article><div class="panel-meta"><span><strong>${frame.built}/${groups.length}</strong> couriers scanned</span><span><strong>${candidateCount}</strong> candidate routes grouped</span></div>`;
+    }
+    $('#filter').hidden = true;
+    $('#show-all').hidden = true;
+    $('#desk-summary').textContent = frame.mode === 'bundle' ? 'Scan illustrates one listed candidate per courier' : 'Candidate pool fixed before bids';
+    $('#board').innerHTML = groups.map((group, index) => {
+      const { driver, example } = group;
+      const now = group === active && frame.mode === 'bundle';
+      const prepared = index < frame.built || now;
+      const awarded = frame.mode === 'awards' && allocation.selected.find(route => route.driver === driver.id);
+      let info = prepared ? `${group.total} candidates · ${prettyBundle(example?.bundle || '')}` : driver.type;
+      let state = prepared ? displayState('Scanned', 'done') : displayState('Waiting');
+      if (now) {
+        const allFound = scan.detected.length === active.targets.length;
+        if (!allFound) info = `${scan.detected.length} of ${active.targets.length} pickups found`;
+        state = allFound ? displayState('Located', 'done') : displayState('Scanning', 'grouping');
+      }
+      if (frame.mode === 'screen') {
+        info = `${group.total} listed · ${group.kept} retained`;
+        state = group.kept < group.total ? displayState('Screened', 'pickup') : displayState('Retained', 'done');
+      }
+      if (frame.mode === 'awards') {
+        info = awarded ? `Orders ${prettyBundle(awarded.bundle)} · ${awarded.id}` : driver.type;
+        state = awarded ? displayState('Awarded', 'done') : displayState('Standby');
+      }
+      return row('driver', driver.id, driver.name, info, state, group.color, now);
+    }).join('');
+  }
+
+  function renderQueue(frame, counts) {
+    const moving = frame.movements.filter(move => !move.plan.fleet && !move.complete).length;
+    const contributors = batch.activeDrivers.filter(driver => driver.id !== removed?.driver.id);
+    const total = batch.orders.length;
+    const complete = counts.done === total;
+    $('#desk-title').textContent = board === 'orders' ? 'Shipment tracker' : 'Courier roster';
+    $('#desk-description').textContent = board === 'orders' ? `${total} orders in this dispatch` : `${contributors.length} participating couriers`;
+    $('#desk-icon').dataset.icon = board === 'orders' ? 'box' : 'users';
+    $('#desk').dataset.mode = 'delivery';
+    const bar = ['done', 'onboard', 'pickup'].filter(state => counts[state] > 0).map(state => `<span class="${state}" style="width:${counts[state] / total * 100}%"></span>`).join('');
+    $('#desk-hero').innerHTML = `<article class="operator-card delivery-card${complete ? ' complete' : ''}"><div class="operator-top"><div><span class="operator-label">Orders delivered</span><strong class="delivery-number">${counts.done}<small> / ${total}</small></strong></div><span class="delivery-mark" data-icon="${complete ? 'check' : 'truck'}"></span></div><div class="delivery-progress" role="progressbar" aria-label="Orders delivered" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${counts.done}">${bar}</div><div class="delivery-legend"><span class="pickup"><i></i><b>${counts.pickup}</b> To pickup</span><span class="onboard"><i></i><b>${counts.onboard}</b> On board</span><span class="done"><i></i><b>${counts.done}</b> Delivered</span></div></article>`;
+    for (const node of document.querySelectorAll('[data-board]')) {
+      node.classList.toggle('selected', node.dataset.board === board);
+      node.setAttribute('aria-pressed', String(node.dataset.board === board));
+    }
+    const labels = board === 'orders' ? [['all', 'All orders'], ['active', 'In progress'], ['done', 'Delivered']] : [['all', 'All couriers'], ['active', 'On route'], ['standby', 'Unassigned']];
+    $('#filter').hidden = false;
+    $('#filter').innerHTML = labels.map(([id, label]) => `<button class="chip" type="button" data-filter="${id}" aria-pressed="${filter === id}">${label}</button>`).join('');
+
+    const rows = board === 'orders' ? batch.orders.map(order => {
+      const entry = frame.orders.get(order.id);
+      if (filter === 'active' && entry.status === 'done' || filter === 'done' && entry.status !== 'done') return '';
+      const label = entry.move.plan.fleet ? 'Fixed fleet' : entry.move.plan.driver;
+      const style = entry.status === 'done' ? 'done' : entry.status === 'onboard' ? 'transit' : entry.move.plan.fleet ? 'fleet' : 'pickup';
+      return row('order', order.id, order.name, `${label} · ${order.drop}`, displayState(statusText[entry.status], style), entry.move.plan.color);
+    }) : contributors.map(driver => {
+      const movement = frame.movements.find(move => move.plan.driver === driver.id);
+      if (filter === 'active' && (!movement || movement.complete) || filter === 'standby' && movement) return '';
+      const parcels = movement ? ` · ${prettyBundle(movement.plan.bundle)}` : '';
+      const state = movement ? movement.complete ? displayState('Finished', 'done') : displayState('On route', 'transit') : displayState('Unassigned');
+      return row('driver', driver.id, driver.name, driver.type + parcels, state, tone(driver.id));
+    });
+    $('#board').innerHTML = rows.join('') || `<p class="empty">${board === 'orders' ? 'No shipments in this view.' : 'No couriers in this view.'}</p>`;
+    const fleetLabel = `${allocation.fleet.length} fixed-fleet job${allocation.fleet.length === 1 ? '' : 's'}`;
+    $('#desk-summary').textContent = board === 'orders' ? `${allocation.selected.length} awarded couriers · ${fleetLabel}` : `${moving} on route · ${contributors.length - allocation.selected.length} unassigned`;
+    $('#show-all').hidden = filter === 'all';
+  }
+
+  function render() {
+    const planning = clock < dispatchStarts && !removed ? network.inspectGrouping(grouping, clock) : null;
+    const frame = planning ? null : network.inspect(paths, Math.max(0, (clock - dispatchStarts) * 2));
+    const lockedMap = planning?.mode === 'awards' ? network.inspect(paths, -1) : null;
+    map.draw(lockedMap || planning || frame, focus);
+    const counts = { done: 0, onboard: 0, pickup: 0 };
+    if (frame) for (const order of frame.orders.values()) counts[order.status] += 1;
+    const delivered = counts.done;
+    const focusedCourier = focus?.kind === 'driver' && planning?.network.groups.find(group => group.driver.id === focus.id);
+    const active = planning?.mode === 'bundle' ? focusedCourier || planning.network.groups[planning.active] : null;
+    const scanProgress = focusedCourier ? 1 : planning?.progress || 0;
+    const scan = active ? network.scanAt(active, scanProgress) : null;
+    if (scan) $('#desk-hero').style.setProperty('--scan', `${Math.round(scanProgress * 100)}%`);
+    const event = planning
+      ? scan ? `${active.driver.id} · ${scan.detected.length} of ${active.targets.length} pickup points found` : planning.mode === 'screen' ? `Pre-bid screen keeps ${batch.kept.length} of ${batch.pool.length} routes` : 'Pool locked · winning routes ready'
+      : delivered === batch.orders.length ? `All ${delivered} orders delivered` : frame.event ? `Order ${frame.event.id} ${frame.event.kind === 'D' ? 'delivered' : 'picked up'}` : 'Couriers are heading to pickups';
+    if ($('#event').textContent !== event) $('#event').textContent = event;
+    const status = planning ? planning.mode === 'bundle' ? 'Scanning pickup points' : planning.mode === 'screen' ? 'Screening candidate routes' : 'Ready to dispatch'
+      : removed ? `Without ${removed.driver.id}` : delivered === batch.orders.length ? 'Delivery complete' : 'Dispatch in progress';
+    if ($('#map-status').dataset.status !== status) {
+      $('#map-status').innerHTML = `<i></i>${status}`;
+      $('#map-status').dataset.status = status;
+    }
+    if ($('#time').dataset.second !== String(Math.floor(clock))) {
+      $('#time').innerHTML = `${stamp(clock)} <span>/ ${stamp(duration)}</span>`;
+      $('#time').dataset.second = Math.floor(clock);
+    }
+    $('#timeline').value = clock;
+    $('#timeline').style.setProperty('--elapsed', clock / duration * 100 + '%');
+    $('#timeline').setAttribute('aria-valuetext', `${stamp(clock)} · ${planning ? 'Group orders' : 'Deliver orders'}`);
+    const progressKey = planning ? [planning.mode, planning.active, scan?.detected.length] : [...[...frame.orders.values()].map(order => order.status), ...frame.movements.map(move => move.complete)];
+    const key = [version, board, filter, focus?.kind, focus?.id, planning ? 'build' : 'delivery', ...progressKey].join('|');
+    if (key === panelKey) return;
+    panelKey = key;
+    const activeItem = document.activeElement;
+    const prior = { kind: activeItem?.dataset.focus, id: activeItem?.dataset.id, filter: activeItem?.dataset.filter };
+    const list = $('#board');
+    const scroll = list.scrollTop;
+    if (planning) renderPlanning(planning, active, scan);
+    else renderQueue(frame, counts);
+    for (const step of document.querySelectorAll('[data-stage]')) step.setAttribute('aria-current', step.dataset.stage === (planning ? 'build' : 'delivery') ? 'step' : 'false');
+    $('#map-subtitle').textContent = planning ? planning.mode === 'awards' ? 'Allocated routes · schematic map' : 'Schematic preview of listed routes' : 'Pickup and drop-off · schematic map';
+    $('#map-legend').innerHTML = planning && !lockedMap
+      ? '<span><i class="legend scan"></i>Scan range</span><span><i class="legend pickup"></i>Pickup point</span><span><i class="legend candidate"></i>Candidate route</span>'
+      : '<span><i class="legend pickup"></i>Pickup</span><span><i class="legend drop"></i>Drop-off</span><span><i class="legend route"></i>Courier</span><span><i class="legend fleet"></i>Fixed fleet</span>';
+    const selected = focus?.kind === 'order' ? batch.byOrder[focus.id] : focus?.kind === 'driver' ? batch.byDriver[focus.id] : null;
+    $('#clear-focus').hidden = !selected && !removed;
+    $('#focus-label').textContent = selected ? `${selected.id} · ${selected.name}` : removed ? 'Restore winning assignment' : '';
+    list.scrollTop = scroll;
+    if (prior.kind) $(`[data-focus="${prior.kind}"][data-id="${prior.id}"]`)?.focus({ preventScroll: true });
+    if (prior.filter) $(`[data-filter="${prior.filter}"]`)?.focus({ preventScroll: true });
+    drawIcons();
+  }
+
+  function updatePlay() {
+    const filming = document.body.classList.contains('film');
+    const reachedEnd = clock >= (filming ? duration - .05 : duration);
+    const action = playing || (filming && !reachedEnd) ? 'Pause' : reachedEnd ? 'Replay' : 'Play';
+    $('#play').dataset.icon = action === 'Replay' ? 'reset' : action.toLowerCase();
+    $('#play').title = action;
+    $('#play').setAttribute('aria-label', action);
+    drawIcons();
+  }
+
+  function pause() {
+    playing = false;
+    cancelAnimationFrame(animation);
+    updatePlay();
+  }
+
+  function seek(seconds) {
+    pause();
+    clock = Math.max(removed ? dispatchStarts : 0, Math.min(duration, Number(seconds) || 0));
+    render();
+    updatePlay();
+  }
+
+  function play() {
+    if (playing) return;
+    if (clock >= duration) seek(0);
+    playing = true;
+    lastTime = undefined;
+    updatePlay();
+    animation = requestAnimationFrame(tick);
+  }
+
+  function tick(now) {
+    if (!playing) return;
+    if (lastTime !== undefined) clock = Math.min(duration, clock + Math.max(0, now - lastTime) / 1000 * speed);
+    lastTime = now;
+    render();
+    if (clock >= duration) pause();
+    else animation = requestAnimationFrame(tick);
+  }
+
+  function assign(removal = null) {
+    removed = removal;
+    allocation = removal?.reduced || result.optimum;
+    paths = network.makePlans(batch, allocation, removal?.driver.id);
+    filter = 'all';
+    version += 1;
+    focus = null;
+    map.reset();
+    seek(removal ? dispatchStarts : 0);
+  }
+
+  function table(headers, rows) {
+    return `<div class="table-wrap"><table><thead><tr>${headers.map(heading => `<th scope="col">${heading}</th>`).join('')}</tr></thead><tbody>${rows.map(cells => `<tr>${cells.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+
+  function poolDetails() {
+    const rows = batch.screening.map(({ route, keep, margin }) => [route.id, route.driver, prettyBundle(route.bundle), `${route.km} km / ${route.min} min`, `${margin < 0 ? '−' : '+'}${money(Math.abs(margin))}`, displayState(keep ? 'Retained' : 'Removed', keep ? 'done' : '')]);
+    return `<p>The platform screens ${batch.pool.length} listed routes over the public $18–$25 hourly report range. The ${batch.kept.length} retained routes stay fixed across reports.</p>${table(['Route', 'Courier', 'Orders', 'Charged travel', 'Best margin', 'Screen'], rows)}`;
+  }
+
+  function bidDetails() {
+    const rows = batch.activeDrivers.map(driver => [driver.id, driver.name, driver.type, `$ <input class="bid" type="number" data-bid="${driver.id}" min="${model.lower}" max="${model.upper}" step=".5" aria-label="${driver.name} reported hourly rate" value="${bids[driver.id]}"> / h`]);
+    return `<p>Update a reported hourly rate in $0.50 steps. The route pool stays fixed while the allocation and payments are recomputed. Occasional drivers are charged only for detours.</p>${table(['ID', 'Courier', 'Class', 'Reported rate'], rows)}<p class="bid-feedback" role="status"></p>`;
+  }
+
+  function settlementDetails() {
+    const rows = result.removals.map(entry => {
+      const payment = result.payments.find(line => line.route.driver === entry.driver.id);
+      return [entry.driver.id, payment ? prettyBundle(payment.route.bundle) : '—', money(entry.reduced.value), payment ? money(payment.amount) : '$0.00', `<button class="button" type="button" data-remove="${entry.driver.id}">Replay without ${entry.driver.id}</button>`];
+    });
+    const match = result.verified ? 'The full and screened pools match for the winning cost and every driver-removal cost.' : 'The full and screened pools yield different values at these reports.';
+    return `<div class="stats">${stat(money(result.optimum.value), 'Reported cost')}${stat(money(result.optimum.fleetValue), 'Fixed fleet')}${stat(money(result.outlay), 'Platform outlay')}</div>
+      <p>Exact enumeration assigns each order once. A winner’s VCG payment is their reported route cost plus the increase in optimal cost when that courier is removed.</p>
+      ${table(['Courier', 'Awarded orders', 'Cost without courier', 'Payment', 'Counterfactual'], rows)}<p class="notice">${match}</p>`;
+  }
+
+  function renderDialog() {
+    const isAuction = modal === 'auction';
+    $('#dialog-title').textContent = isAuction ? 'Auction audit' : 'About Relay';
+    $('#dialog-subtitle').textContent = isAuction ? batch.label : 'Crowdshipping dispatch replay';
+    $('#dialog-tabs').innerHTML = isAuction ? [['routes', 'Pre-bid screening'], ['bids', 'Driver reports'], ['settlement', 'Allocation & payments']].map(([id, label]) => `<button class="chip" type="button" data-audit="${id}" aria-pressed="${auditTab === id}">${label}</button>`).join('') : '';
+    if (isAuction) {
+      const views = { routes: poolDetails, bids: bidDetails, settlement: settlementDetails };
+      $('#dialog-body').innerHTML = views[auditTab]();
+    } else {
+      $('#dialog-body').innerHTML = `<h3>Group orders</h3><p>The scan highlights pickup points from one listed candidate per courier. The model screens the listed pool before bids and solves the assignment exactly.</p><h3>Deliver orders</h3><p>The next ten seconds replay the awarded pickups and drop-offs at twice the delivery animation speed. Streets, stop locations, scan ranges and timing are schematic. Fleet assignments use independent public prices per order.</p><h3>Thesis scenarios</h3><p>Riverside is a synthetic city batch. Use the scenario menu to replay Chapter 4, §4.4, “A Small Numerical Solution,” or run it with C1 unavailable.</p>`;
+    }
+    drawIcons();
+  }
+
+  function showDialog(type) {
+    pause();
+    modal = type;
+    renderDialog();
+    $('#details').showModal();
+  }
+
+  $('#scenario').addEventListener('change', event => {
+    batch = model.createBatch(event.currentTarget.value);
+    bids = model.defaultBids(batch);
+    result = model.clear(batch, bids);
+    grouping = network.makeGrouping(batch);
+    board = 'orders';
+    $('#search-input').value = '';
+    $('#search-feedback').hidden = true;
+    $('#board').scrollTop = 0;
+    updateMode();
+    assign();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) play();
+  });
+  $('#replay').addEventListener('click', () => {
+    focus = null;
+    board = 'orders';
+    filter = 'all';
+    seek(0);
+    play();
+  });
+  $('#play').addEventListener('click', () => playing ? pause() : play());
+  $('#timeline').addEventListener('input', event => seek(event.currentTarget.value));
+  $('#speed').addEventListener('change', event => { speed = Number(event.currentTarget.value); });
+  $('#zoom-in').addEventListener('click', () => map.zoom(.25));
+  $('#zoom-out').addEventListener('click', () => map.zoom(-.25));
+  $('#zoom-reset').addEventListener('click', () => map.reset());
+  $('#close-dialog').addEventListener('click', () => $('#details').close());
+  $('#clear-focus').addEventListener('click', () => focus ? setFocus(null) : assign());
+  $('#show-all').addEventListener('click', () => setBoard(board));
+  $('#search').addEventListener('submit', event => {
+    event.preventDefault();
+    const normalize = text => text.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+    const query = normalize($('#search-input').value.trim()).replace(/^(?:order\s+|#)/, '');
+    const order = query && (batch.orders.find(entry => entry.id.toLowerCase() === query) || batch.orders.find(entry => normalize(`${entry.name} ${entry.pickup} ${entry.drop}`).includes(query)));
+    const feedback = $('#search-feedback');
+    feedback.hidden = Boolean(order);
+    if (!order) { feedback.textContent = 'No shipment matches this search.'; return; }
+    board = 'orders';
+    filter = 'all';
+    focus = { kind: 'order', id: order.id };
+    seek(Math.max(clock, dispatchStarts));
+    const match = $(`[data-focus="order"][data-id="${order.id}"]`);
+    match?.scrollIntoView({ block: 'nearest' });
+    match?.focus({ preventScroll: true });
+  });
+  $('#search-input').addEventListener('input', () => { $('#search-feedback').hidden = true; });
+  $('#dialog-body').addEventListener('change', event => {
+    const id = event.target.dataset.bid;
+    if (!id) return;
+    if (!event.target.validity.valid || !Number.isFinite(event.target.valueAsNumber)) {
+      event.target.value = bids[id];
+      $('.bid-feedback').textContent = 'Enter a rate between $18 and $25 in $0.50 steps.';
+      return;
+    }
+    bids[id] = event.target.valueAsNumber;
+    $('.bid-feedback').textContent = '';
+    result = model.clear(batch, bids);
+    assign();
+  });
+  document.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.board) {
+      if (clock < dispatchStarts) seek(dispatchStarts);
+      setBoard(button.dataset.board);
+    }
+    if (button.dataset.stage) {
+      focus = null;
+      board = 'orders';
+      filter = 'all';
+      if (button.dataset.stage === 'build' && removed) assign();
+      else seek(button.dataset.stage === 'build' ? 0 : dispatchStarts);
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) play();
+    }
+    if (button.dataset.open) showDialog(button.dataset.open);
+    if (button.dataset.focus) setFocus({ kind: button.dataset.focus, id: button.dataset.id });
+    if (button.dataset.filter) { filter = button.dataset.filter; $('#board').scrollTop = 0; render(); }
+    if (button.dataset.audit) {
+      auditTab = button.dataset.audit;
+      renderDialog();
+      $(`[data-audit="${auditTab}"]`)?.focus();
+    }
+    if (button.dataset.remove) {
+      const entry = result.removals.find(removal => removal.driver.id === button.dataset.remove);
+      $('#details').close();
+      setBoard('orders');
+      assign(entry);
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) play();
+    }
+  });
+
+  window.demo = {
+    setTime: seek,
+    setVideoCaption(text) {
+      const caption = $('#video-caption');
+      document.body.classList.add('film');
+      caption.textContent = text;
+      caption.hidden = !text;
+      render();
+      updatePlay();
+    },
+  };
+  updateMode();
+  render();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) play();
+  else updatePlay();
+})();
+</script>
+</body>
+</html>

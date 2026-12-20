@@ -1,0 +1,41 @@
+% Example ex:p2, bundle {o1,o2}: which of r_c, r_d, r_e is cheapest depends only on the ratio b/a.
+\begin{tikzpicture}[font=\small]
+\begin{axis}[
+  name=left, width=0.46\linewidth, height=5.8cm,
+  xmin=0, xmax=70, ymin=-10, ymax=13,
+  xlabel={ratio $b/a$ (km/h)}, ylabel={$(c_r-c_{r_c})/a$ (km)},
+  title={(a) Cost relative to $r_c$, per unit of $a$}, title style={font=\small},
+  label style={font=\small}, tick label style={font=\footnotesize},
+  axis lines=left, clip=false, xtick={0,20,40,60}]
+  \fill[orange!12] (axis cs:26.47,-10) rectangle (axis cs:65.79,13);
+  \fill[blue!14] (axis cs:40,-10) rectangle (axis cs:55.56,13);
+  \node[font=\scriptsize, orange!60!black, align=center] at (axis cs:33,11.4) {Part II\\$[26.5,65.8]$};
+  \node[font=\scriptsize, blue!60!black, align=center] at (axis cs:47.8,7.6) {Part I\\$[40,55.6]$};
+  \addplot[gray!70, thin] coordinates {(0,0) (70,0)};
+  \addplot[teal!70!black, very thick, domain=0:70, samples=2] {0};
+  \addplot[red!75!black, very thick, domain=0:70, samples=2] {12-0.3*x};
+  \addplot[violet!80!black, very thick, domain=0:70, samples=2] {-0.2+0.05*x};
+  \node[font=\footnotesize, teal!70!black, anchor=west] at (axis cs:70,-0.9) {$r_c$};
+  \node[font=\footnotesize, red!75!black, anchor=west] at (axis cs:70,-9) {$r_d$};
+  \node[font=\footnotesize, violet!80!black, anchor=west] at (axis cs:70,3.3) {$r_e$};
+  \addplot[only marks, mark=*, mark size=1.8pt] coordinates {(4,0) (40,0)};
+\end{axis}
+\begin{axis}[
+  at={(left.east)}, anchor=west, xshift=24mm,
+  width=0.42\linewidth, height=5.8cm,
+  xmin=0.38, xmax=0.68, ymin=18, ymax=25,
+  xlabel={cost per km $a$ (USD/km)}, ylabel={value of time $b$ (USD/h)},
+  title={(b) Cheapest route of the bundle in $\Theta^2$}, title style={font=\small},
+  label style={font=\small}, tick label style={font=\footnotesize},
+  xtick={0.38,0.45,0.53,0.6,0.68}, xticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2},
+  axis on top, clip=true]
+  \fill[red!12] (axis cs:0.38,18) -- (axis cs:0.45,18) -- (axis cs:0.625,25) -- (axis cs:0.38,25) -- cycle;
+  \fill[teal!14] (axis cs:0.45,18) -- (axis cs:0.68,18) -- (axis cs:0.68,25) -- (axis cs:0.625,25) -- cycle;
+  \addplot[black, thick, domain=0.38:0.68, samples=2] {40*x};
+  \addplot[blue!70!black, line width=1.6pt] coordinates {(0.45,18) (0.45,25)};
+  \node[font=\footnotesize, red!60!black, align=center] at (axis cs:0.512,23.4) {$r_d$ cheapest\\($b/a>40$)};
+  \node[font=\footnotesize, teal!50!black, align=center] at (axis cs:0.6,19.6) {$r_c$ cheapest\\($b/a<40$)};
+  \node[font=\footnotesize, anchor=north west, inner sep=1pt] at (axis cs:0.575,23.0) {$b=40a$};
+  \node[font=\footnotesize, blue!70!black, anchor=east, align=right] at (axis cs:0.447,20.2) {slice\\$a=\kappa$};
+\end{axis}
+\end{tikzpicture}

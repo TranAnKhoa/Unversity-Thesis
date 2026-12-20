@@ -1,0 +1,46 @@
+% Label generation tree before and after dominance pruning (Example ex:dom).
+\begin{tikzpicture}[
+  x=10mm, y=11mm, font=\small,
+  >={Stealth[length=1.8mm]},
+  st/.style={circle, draw=black!80, minimum size=6.6mm, inner sep=0pt, fill=white},
+  gone/.style={st, draw=black!30, text=black!35},
+  e/.style={->, draw=black!75},
+  eg/.style={->, draw=black!30}
+]
+% level labels
+\foreach \m in {0,...,4} \node[anchor=east, font=\footnotesize] at (-1.5,-\m) {$m=\m$};
+
+\newcommand{\labeltree}[2]{% #1 = x shift, #2 = 1 if pruned
+\begin{scope}[xshift=#1]
+  \node[st] (v0) at (3,0) {$v_0$};
+  \node[st] (a1) at (1,-1) {$p_1$};
+  \node[st] (a2) at (3,-1) {$p_2$};
+  \node[st] (a3) at (5,-1) {$p_3$};
+  \node[st] (b1) at (0,-2) {$d_1$};
+  \node[st] (b2) at (1.3,-2) {$p_2$};
+  \node[st] (b3) at (2.6,-2) {$p_1$};
+  \node[st] (b4) at (3.9,-2) {$d_2$};
+  \node at (5,-2) {$\cdots$};
+  \node[st] (A3) at (1.3,-3) {$d_1$};
+  \node[st] (A4) at (1.3,-4) {$d_2$};
+  \draw[e] (v0)--(a1); \draw[e] (v0)--(a2); \draw[e] (v0)--(a3);
+  \draw[e] (a1)--(b1); \draw[e] (a1)--(b2); \draw[e] (a2)--(b3); \draw[e] (a2)--(b4);
+  \draw[e] (b2)--(A3); \draw[e] (A3)--(A4);
+  \node[anchor=east, font=\footnotesize, align=right] at (0.95,-3) {$L_A$\\[-2pt]ready 7:30};
+  \ifnum#2=0
+    \node[st] (B3) at (2.6,-3) {$d_1$};
+    \node[st] (B4) at (2.6,-4) {$d_2$};
+    \draw[e] (b3)--(B3); \draw[e] (B3)--(B4);
+  \else
+    \node[st] (B3) at (2.6,-3) {$d_1$};
+    \node[gone] (B4) at (2.6,-4) {$d_2$};
+    \draw[e] (b3)--(B3); \draw[eg] (B3)--(B4);
+    \draw[red!75!black, line width=1.3pt] ($(B3)+(-0.42,0.42)$)--($(B3)+(0.42,-0.42)$) ($(B3)+(-0.42,-0.42)$)--($(B3)+(0.42,0.42)$);
+  \fi
+  \node[anchor=west, font=\footnotesize, align=left] at (3.1,-3) {$L_B$\\[-2pt]ready 8:40};
+\end{scope}}
+\labeltree{0mm}{0}
+\labeltree{80mm}{1}
+\node[font=\small] at (2.5,-5) {(a) Before dominance pruning};
+\node[font=\small] at (10.5,-5) {(b) After dominance pruning};
+\end{tikzpicture}

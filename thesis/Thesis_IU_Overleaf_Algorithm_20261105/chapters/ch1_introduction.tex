@@ -1,0 +1,380 @@
+% =====================================================================
+\chapter{INTRODUCTION}
+\label{ch:intro}
+% =====================================================================
+
+\section{Background}
+\label{sec:background}
+
+The last mile, the final leg from a pickup point to the customer, is widely
+regarded as the most expensive and least efficient part of a parcel's
+journey, and it has attracted a large body of operational research on new
+delivery concepts \citep{boysen2021lastmile}. One of the most visible of
+these concepts is \emph{crowdsourced delivery} (also called crowdshipping):
+instead of relying only on employed drivers, a platform hands orders to
+independent individuals who are paid per task. Reviews of the field document
+both the rapid growth of such platforms and the new planning problems they
+create, because the people who deliver are not employees and their capacity
+and costs are not under the platform's control
+\citep{alnaggar2021crowdsourced,savelsbergh2022challenges,savelsbergh2024update}.
+Crowdshipping is also studied as a lever for more sustainable urban
+logistics, since parcels can ride along on trips that take place anyway
+\citep{mohri2023crowdshipping}.
+
+In practice a delivery platform therefore combines three sources of
+capacity \citep{archetti2016vrpod,luy2024workforce}, summarised in
+Table~\ref{tab:classes}:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item a \emph{fixed-capacity fleet} (FD) operated under contract, which
+serves any order at a known, published price;
+\item \emph{gigworkers} (GW), who accept multi-stop routes through an
+application. A gigworker starts from her current location, and her route is
+\emph{open}: it ends at the last delivery;
+\item \emph{occasional drivers} (OD), who carry parcels along a personal
+trip they would make anyway. Their route must end at their own destination,
+and the extra time they are willing to spend is limited by a \emph{detour
+budget}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{The three sources of last-mile capacity considered in this thesis}
+\label{tab:classes}
+\small
+\begin{tabular}{P{2.5cm}P{4.3cm}P{2.0cm}P{5.0cm}}
+\toprule
+Class & Route geometry & Strategic? & Private information\\
+\midrule
+Gigworker (GW) & Open route from the current location, ends at the last delivery & Yes & Value of time $\theta_i$ (one scalar)\\
+Occasional driver (OD) & From origin to personal destination, limited by a detour budget & Yes & Value of time $\theta_i$ (one scalar)\\
+Fixed fleet (FD) & Not routed in the model; serves any order & No & None: public price $q_o$ per order\\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Source: taxonomy adopted from \citet{luy2024workforce}.
+\end{table}
+
+The fixed fleet has a known price. The other two sources do not. How much
+an hour of driving is worth to a particular driver --- her \emph{value of
+time} --- is private information, and it determines her cost of serving a
+route. A platform that pays drivers what they claim invites them to
+overstate it. The classical remedy from mechanism design is the
+Vickrey--Clarke--Groves (VCG) mechanism: the platform selects the
+allocation that minimises total reported cost and pays each winner her
+externality on the others. Under this payment rule, reporting the true cost
+is a dominant strategy, that is, the best action for a driver regardless of
+what the others report \citep{nisan2007agt}. In routing applications the
+mechanism is implemented in four steps \citep{zou2022mechanisms,li2026auction}:
+the platform generates candidate routes, collects one scalar bid per driver,
+solves a set-partitioning winner-determination problem (WDP), and re-solves
+it once per winner to compute the Clarke-pivot payments.
+
+This thesis studies such a procurement mechanism for a platform that buys
+from \emph{both} crowd classes at once, with the fixed fleet as a publicly
+priced outside option. Studying the two crowd classes together matters because their capacities
+are complementary: an occasional driver is cheap but only for orders that
+lie along her trip, whereas a gigworker can go anywhere but charges for all
+of her working time.
+
+\section{Problem Statement}
+\label{sec:problem}
+
+\subsection{The need for a bid-independent route pool}
+
+For the VCG mechanism above to remain truthful, the set of routes among
+which the platform chooses must be fixed \emph{before} any bid is seen. The
+mechanism is then VCG on a bid-independent range, and dominant-strategy
+incentive compatibility follows from the maximal-in-range argument of
+\citet{nisan2007computationally}. If the platform let the bids influence
+which routes are generated --- for example by generating routes with column
+generation, whose pricing step depends on dual values and hence on the bids
+--- a driver could change the set of available routes by changing her bid,
+and truthfulness would no longer be guaranteed.
+
+\subsection{The pool is the bottleneck, and the two classes differ}
+
+The price of this requirement is the size of the route pool. For an
+occasional driver, the detour budget anchors the search: adding orders to a
+bundle can only lengthen the detour, so a bundle whose detour already
+exceeds the budget can be discarded together with all its supersets before
+any visiting sequence is enumerated \citep{li2026auction}. A gigworker has no
+such anchor. Her route is open and is limited only by time windows. Two
+orders may each be servable on their own while the pair is not, and a bundle
+of distant orders remains feasible whenever the windows are wide. Her pool
+can have as many as $\sum_{k=1}^{B}\binom nk$ different bundles,
+even before accounting for multiple route alternatives for each bundle.
+For fixed $B$ this bundle count is $\Theta(n^B)$. The actual number of
+feasible routes depends on the locations, time windows and driver data.
+The sourced experiments report the resulting route counts by cell rather
+than treating an earlier profile's driver-class ratio as a universal fact.
+
+Removing routes is not straightforward either. Every cheap reduction rule
+that was tried during the development of this thesis either deleted routes
+that some bid profile needs, or pruned almost nothing
+(Section~\ref{sec:selection} lists them). Two obstacles explain why:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item any rule that reads the bids changes the allocation range and can
+destroy truthfulness;
+\item any rule that reasons about \emph{other} drivers must, in the worst
+case, solve the winner-determination problem itself, which is NP-hard
+(Remark~\ref{rem:scope}).
+\end{enumerate}
+What remains are \emph{local, bid-independent} rules, which look only at
+the pruned driver's own data and the public prices. No study in the
+literature characterises how far such rules can go
+(Chapter~\ref{ch:related}).
+
+\subsection{Research questions}
+
+The problem leads to one central question and four technical
+sub-questions. The thesis develops TQ1--TQ4 in Chapter~\ref{ch:solution}; their assumptions and the scope of each result are stated explicitly.
+
+\begin{quote}
+\emph{How far can a route pool be pruned, before bids are observed, by a rule
+that uses only the pruned driver's own data, without changing the outcome of
+the VCG mechanism?}
+\end{quote}
+
+\begin{description}[leftmargin=1.2cm,style=nextline,itemsep=2pt]
+\item[TQ1] Which routes can a local bid-independent rule safely delete, and
+is there a smallest pool that every such rule must keep?
+\item[TQ2] How large can that smallest pool be, and does it contain routes
+that are never useful?
+\item[TQ3] Can completed routes be tested during route generation without
+changing the resulting frontier?
+\item[TQ4] Can the repeated counterfactual solves required by the payments be
+decomposed into smaller problems, and when does this fail?
+\end{description}
+
+Since the mechanism is meant to be used by a platform, the thesis also asks
+five empirical questions about its economic and computational behaviour,
+which are answered by the computational study (Chapter~5):
+
+\begin{description}[leftmargin=1.2cm,style=nextline,itemsep=2pt]
+\item[RQ1] Does letting gigworkers and occasional drivers bid jointly lower
+system cost compared with using either class alone or consulting them in
+sequence?
+\item[RQ2] Does endogenous bundling --- letting the market choose among
+platform-generated bundles --- add value compared with single-order routes
+and with a fixed bundling heuristic?
+\item[RQ3] What does truthful procurement cost compared with a
+full-information benchmark, pay-as-bid and posted prices?
+\item[RQ4] How much of the pool does the frontier remove, does it change any
+payment, and what does it save in computation?
+\item[RQ5] Are the conclusions robust to time windows, detour budgets,
+fixed-fleet prices, spatial clustering, type dispersion and instance size?
+\end{description}
+
+\section{Objectives of the Study}
+\label{sec:objectives}
+
+\subsection{General and specific objectives}
+
+The general objective is to design, analyse and evaluate a truthful
+procurement mechanism in which gigworkers and occasional drivers bid jointly
+for platform-generated route bundles, with the fixed fleet as a publicly
+priced outside option, and to characterise exactly how far its route pool
+can be reduced without affecting the mechanism. The specific objectives are:
+\begin{enumerate}[label=O\arabic*.,leftmargin=1.2cm,itemsep=2pt]
+\item To formulate the procurement problem of a static dispatch session as a
+mechanism: a cost model for the two crowd classes, a winner-determination
+model, and Clarke-pivot payments.
+\item To develop a complete, bid-independent route-generation algorithm for
+both driver classes (Algorithm~A).
+\item To define a local pruning rule (the local frontier), prove that it is
+safe (TQ1), and determine whether it is minimal and how large it can be
+(TQ2).
+\item To establish when the completed-route frontier can be computed
+inside route generation (TQ3), and when payment counterfactuals
+decompose (TQ4).
+\item To implement the complete pipeline and verify every component against
+an independent brute-force oracle.
+\item To evaluate the mechanism in a pre-registered computational study
+(RQ1--RQ5).
+\end{enumerate}
+
+\subsection{Beneficiaries and expected outputs}
+
+The results address three groups.
+\emph{Delivery platforms} obtain a procurement procedure that remains
+correct when the crowd becomes competitive, and a pre-bid indication of
+drivers with empty frontiers. An empty frontier permits a cost-preserving
+allocation without that driver's routes; it does not by itself rule out
+tied optima assigning the driver. \emph{Drivers} benefit
+because truthful reporting is their best strategy, so they need no
+strategic reasoning, and because a winner is never paid less than her
+reported cost. \emph{Researchers} in routing and mechanism design obtain a
+provably safe way to reduce route pools before bidding, which applies to any
+set-partitioning auction with a priced outside option.
+
+The expected outputs are:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item a three-stage procurement pipeline (route generation, winner
+determination, payments) with a provably safe pruning step in between;
+\item a theorem, with full proof, that pruning the pool to the local frontier
+is safe, together with results on its minimality and worst-case size,
+in-loop construction and payment decomposition;
+\item a tested implementation in Python with the CPLEX solver, a synthetic
+instance generator and locked, hashed experiment parameters;
+\item a computational study that quantifies when joint bidding, bundling and
+truthful payments matter.
+\end{itemize}
+
+\subsection{Expected scientific contributions}
+
+\begin{enumerate}[leftmargin=*,itemsep=3pt]
+\item \emph{The local pruning frontier} (Theorem~\ref{thm:frontier}).
+The FD-completion envelope gives a bid-independent reduction that preserves
+the main and driver-removal values. Identical allocations and payments
+additionally require compatible tie-breaking or uniqueness.
+\item \emph{Minimality and the price of locality}
+(Theorems~\ref{thm:minimality-detail} and~\ref{thm:pol-detail}). Under
+explicit assumptions, no universally safe local rule can keep a smaller
+pool on the stated abstract route-pool class. A separate Euclidean
+construction shows that the frontier can contain $\Theta(n^B)$ routes
+for one driver even when none is used in the constructed market.
+\item \emph{Integrated frontier construction}
+(Proposition~\ref{prop:inloop-detail}). The completed-route frontier can
+be computed inside the route-generation loop using retained smaller-bundle
+alternatives and all same-bundle Pareto alternatives. No additional
+price-based partial-label rule is used in the reported C5h algorithm.
+\item \emph{Payment decomposition under separability}
+(Proposition~\ref{prop:decomp-detail}). With additive, unconstrained FD
+prices, a removal solve can be restricted to the driver's conflict-graph
+component; a shared FD capacity breaks this argument.
+\item \emph{A locked computational study} of RQ1--RQ5 with source,
+instance and solver provenance.
+\end{enumerate}
+
+Two things are \emph{not} claimed. The incentive property is not new: the
+mechanism is exact VCG on a bid-independent range, and its truthfulness is
+classical. Nor is the three-class driver taxonomy, which is adopted from
+\citet{luy2024workforce}.
+
+\subsection{Design requirements}
+
+The mechanism and its implementation must satisfy the requirements in
+Table~\ref{tab:requirements}. Requirements R1--R7 are correctness
+requirements that the design must meet exactly; R8 and R9 are practical
+requirements.
+
+\begin{table}[t]
+\centering
+\caption{Design requirements of the procurement system}
+\label{tab:requirements}
+\small
+\begin{tabular}{P{0.8cm}P{3.6cm}P{9.6cm}}
+\toprule
+No. & Requirement & Description\\
+\midrule
+R1 & Truthfulness (DSIC) & Reporting the true value of time is a dominant strategy for every driver of both classes.\\
+R2 & Individual rationality & A winner is paid at least her reported cost; a loser pays and receives nothing.\\
+R3 & Service coverage & Every order is served exactly once, by one selected route or by the fixed fleet.\\
+R4 & Exactness & Every winner-determination and counterfactual problem is solved to proven optimality (zero gap).\\
+R5 & Bid independence & No step before report collection reads a report; the pool is fixed and hashed before bidding.\\
+R6 & Deterministic tie-breaking & Ties among optimal solutions are broken by a rule that does not depend on reports.\\
+R7 & Safe pruning & The frontier preserves the main and counterfactual values; payments also agree when the selected allocation is compatible.\\
+R8 & Computational assessment & Measure resource use and scale on the specified instances, reporting the hardware and completed coverage.\\
+R9 & Reproducibility & Parameters are fixed and hashed before the main runs; every component is checked against an independent oracle.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Scope and Limitation}
+\label{sec:scope}
+
+\subsection{Scope}
+
+\paragraph{Problem setting.} The study considers a single, static and
+deterministic dispatch session: all orders and drivers are known when the
+session opens, travel times are deterministic, and the mechanism is run once.
+Every order must be served (mandatory fulfilment), each driver receives at
+most one route (unit demand), and routes carry at most $B$ orders. Each
+driver has one private parameter, her value of time; all other driver data
+are public or committed before the session opens.
+
+\paragraph{Instances and data.} The core research-question instances are
+synthetic and are generated on an $8\times8$ km plane; their locations are
+not copied from the Mendeley benchmark. The sourced baseline has 120-minute
+time windows, a 23-minute OD detour allowance, 4-minute service at each
+stop, speed 19.2 km/h, distance coefficient $\kappa=0.45$ and
+$\theta_i\sim U[18,25]$. The FD price for pickup--delivery distance $d$
+is $q(d)=9.75+0.466\max\{0,d-8.05\}$. The report interval is $[18,25]$.
+The separate Li--Zhang benchmark uses its own documented public-data
+setting and is not the source of the core coordinates.
+
+The RQ1 and RQ2 grid crosses target alignments
+$\{0.10,0.30,0.50,0.70,0.90\}$, order counts $\{10,15,20\}$ and four
+workforce mixes with 25 replications per cell, for 1,500 block records.
+The remaining research questions and scale extension have different
+registered coverage, stated in Chapter~5. Target alignment affects the
+generated spatial and temporal distributions and is not itself a
+measured overlap. The first two target levels share generator controls.
+
+\paragraph{Instance size and tools.} The separate sourced scale study
+contains 442 successful unique keys with $B\in\{3,4,5\}$ and differing
+order-count ranges. The core runs used CPython 3.7.16 and CPLEX 12.10,
+one solver thread, and zero requested relative and absolute MIP gaps.
+Measurements and solver conclusions remain subject to numerical
+tolerances and to the recorded machine and runtime conditions.
+
+\subsection{Main assumptions}
+
+\begin{enumerate}[label=(\roman*),leftmargin=1cm,itemsep=2pt]
+\item Static, deterministic, single-session procurement.
+\item Mandatory fulfilment: each order is served exactly once, by a route or
+by the fixed fleet.
+\item The fixed fleet is uncapacitated and serves each order at a public,
+fixed price $q_o$.
+\item Unit demand: each driver receives at most one route.
+\item The allocation range (bundle cap $B$, route generation and any
+pruning) is fixed before bids.
+\item Single-parameter private information: a driver's cost is affine in
+her value of time, $C_{ir}=K_{ir}+\theta_iW_{ir}$
+(Section~\ref{sec:sd-costs} explains why this is an empirical approximation
+rather than a mere convenience).
+\item Occasional drivers' destinations and detour budgets are public, or are
+committed before the session opens.
+\item Travel distances and times satisfy the triangle inequality; arriving
+before a time window opens is met by waiting.
+\end{enumerate}
+
+\subsection{Limitations}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \emph{Synthetic data.} Core instances are synthetic and static;
+they do not reproduce Mendeley coordinates. Their generator and outside
+option determine how competitive the crowd is, so results are reported
+by profile, target and observed fixed-fleet share.
+\item \emph{Information structure.} Treating occasional drivers' destination
+and detour budget as public is a restriction: \citet{li2026auction} let
+carriers report four parameters. Private costs are single-parameter and
+affine in the report.
+\item \emph{Report domain.} Pruning requires a report domain announced in
+advance. The pay-as-bid benchmark inherits that bound, which favours it.
+\item \emph{Scale.} Economic and scale studies cover different
+pre-specified grids. Counts of label extensions are not directly elapsed
+time, and scale results should not be generalized beyond the tested
+bundle caps and parameter settings.
+\item \emph{Implementation.} The C5h implementation integrates the
+completed-route frontier test in route generation; no price-based
+partial-label rule is included. Payment decomposition requires an
+additive outside option without shared capacity.
+\item \emph{Out of scope.} The study makes no claims about online arrivals,
+stochastic travel times, budget balance, collusion, false-name bids or
+fairness.
+\end{itemize}
+
+\section{Structure of the Thesis}
+
+Chapter~\ref{ch:related} introduces the theoretical foundations and reviews
+the literature on crowdshipping, procurement mechanisms, column pool
+reduction, label dominance and VCG payment computation, and describes the
+candidate solution methods. Chapter~\ref{ch:method} compares these
+candidates, selects the approach and presents the design of the proposed
+system. Chapter~\ref{ch:solution} develops the solution: the mathematical
+model, the route-generation algorithm, the local pruning frontier and its
+safety theorem, payment computation, the further theoretical results,
+a complete numerical example, the implementation and a comparison of
+alternatives. The computational study (Chapter~5) and the conclusions
+(Chapter~6) follow. The proof of the key lemma is in
+Appendix~\ref{app:proofs}.

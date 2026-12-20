@@ -1,0 +1,1 @@
+Overleaf: New Project > Upload Project. Upload the ZIP, select XeLaTeX as compiler and main.tex as main document. This detailed revision is based on the original 62-page thesis; earlier 39-page packages are obsolete.

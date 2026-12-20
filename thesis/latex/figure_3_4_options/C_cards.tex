@@ -1,0 +1,50 @@
+\documentclass[border=4pt]{standalone}
+\usepackage{times,amsmath,amssymb,tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\definecolor{good}{HTML}{1B7F5A}\definecolor{bad}{HTML}{B23A2E}\definecolor{sel}{HTML}{1F4E9A}
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize]
+\begin{scope}[shift={(0,0)}]
+\draw[black!60,line width=0.6pt,rounded corners=2mm,fill=white] (0,0) rectangle (4.7,4.5);
+\node[anchor=north,align=center,text width=43mm] at (2.35,4.4) {\textbf{No reduction}};
+\begin{scope}[shift={(0.9,1.7)}]\draw[->,black!60] (0,0)--(2.9,0) node[right,font=\scriptsize]{km};\draw[->,black!60] (0,0)--(0,1.65) node[above,font=\scriptsize]{time};\fill[sel] (0.4,1.4) circle (2.2pt);\fill[sel] (1.0,0.9) circle (2.2pt);\fill[sel] (2.1,0.35) circle (2.2pt);\fill[sel] (1.7,1.25) circle (2.2pt);\fill[sel] (2.4,0.95) circle (2.2pt);\end{scope}
+\node[anchor=north,align=center,text width=43mm] at (2.35,1.55) {Keep every route.};
+\node[anchor=south,text=black!60] at (2.35,0.08) {\textbf{Safe, removes nothing}};
+\end{scope}
+\begin{scope}[shift={(5,0)}]
+\draw[black!60,line width=0.6pt,rounded corners=2mm,fill=white] (0,0) rectangle (4.7,4.5);
+\node[anchor=north,align=center,text width=43mm] at (2.35,4.4) {\textbf{Same-bundle Pareto}};
+\begin{scope}[shift={(0.9,1.7)}]\draw[->,black!60] (0,0)--(2.9,0) node[right,font=\scriptsize]{km};\draw[->,black!60] (0,0)--(0,1.65) node[above,font=\scriptsize]{time};\draw[black!40,dashed](0.4,1.4)--(1.0,1.4)--(1.0,0.9)--(2.1,0.9)--(2.1,0.35);\fill[sel] (0.4,1.4) circle (2.2pt);\fill[sel] (1.0,0.9) circle (2.2pt);\fill[sel] (2.1,0.35) circle (2.2pt);\draw[black!55,fill=white] (1.7,1.25) circle (2.2pt);\draw[bad,line width=0.7pt] ($(1.7,1.25)+(-0.1,-0.1)$)--+(0.2,0.2);\draw[black!55,fill=white] (2.4,0.95) circle (2.2pt);\draw[bad,line width=0.7pt] ($(2.4,0.95)+(-0.1,-0.1)$)--+(0.2,0.2);\end{scope}
+\node[anchor=north,align=center,text width=43mm] at (2.35,1.55) {Drop a route beaten on both km and time by its own bundle.};
+\node[anchor=south,text=black!60] at (2.35,0.08) {\textbf{Safe, weak}};
+\end{scope}
+\begin{scope}[shift={(10,0)}]
+\draw[bad,line width=0.6pt,rounded corners=2mm,fill=white] (0,0) rectangle (4.7,4.5);
+\node[anchor=north,align=center,text width=43mm] at (2.35,4.4) {\textbf{Per-driver hull}};
+\begin{scope}[shift={(0.9,1.7)}]\node[draw,rounded corners,font=\scriptsize] (a) at (0.45,1.1){bundle A};\node[draw,rounded corners,font=\scriptsize] (b) at (2.45,1.1){bundle B};\draw[->,bad,line width=0.9pt](a.south) to[bend right=40] node[below,font=\scriptsize]{deletes}(b.south);\node[text=bad,font=\Large] at (1.45,1.45){!};\end{scope}
+\node[anchor=north,align=center,text width=43mm] at (2.35,1.55) {Deletes routes by comparing different bundles.};
+\node[anchor=south,text=bad] at (2.35,0.08) {\textbf{Unsafe}};
+\end{scope}
+\begin{scope}[shift={(0,-4.8)}]
+\draw[bad,line width=0.6pt,rounded corners=2mm,fill=white] (0,0) rectangle (4.7,4.5);
+\node[anchor=north,align=center,text width=43mm] at (2.35,4.4) {\textbf{Coarser label key}};
+\begin{scope}[shift={(0.9,1.7)}]\node[circle,draw,inner sep=1.5pt,font=\scriptsize](a) at (0.3,1.4){L1};\node[circle,draw,inner sep=1.5pt,font=\scriptsize](b) at (0.3,0.35){L2};\node[draw,rounded corners,font=\scriptsize](m) at (2.0,0.88){same key};\draw[->](a)--(m);\draw[->](b)--(m);\node[text=bad,font=\Large] at (2.95,0.9){?};\end{scope}
+\node[anchor=north,align=center,text width=43mm] at (2.35,1.55) {Treats labels with different futures as equal.};
+\node[anchor=south,text=bad] at (2.35,0.08) {\textbf{Unsafe}};
+\end{scope}
+\begin{scope}[shift={(5,-4.8)}]
+\draw[black!60,line width=0.6pt,rounded corners=2mm,fill=white] (0,0) rectangle (4.7,4.5);
+\node[anchor=north,align=center,text width=43mm] at (2.35,4.4) {\textbf{Non-local exact rule}};
+\begin{scope}[shift={(0.9,1.7)}]\foreach \n/\x/\y in {1/0.2/1.4,2/1.5/1.6,3/2.7/1.3,4/0.6/0.3,5/2.2/0.3}{\node[circle,draw,fill=black!8,inner sep=1.2pt,font=\scriptsize](d\n) at (\x,\y){$i_\n$};}\foreach \a/\b in {1/2,2/3,1/4,4/5,5/3,2/4,2/5,1/5,3/4}{\draw[black!45](d\a)--(d\b);}\end{scope}
+\node[anchor=north,align=center,text width=43mm] at (2.35,1.55) {Must reason about all drivers together.};
+\node[anchor=south,text=black!60] at (2.35,0.08) {\textbf{Safe, but NP-hard}};
+\end{scope}
+\begin{scope}[shift={(10,-4.8)}]
+\draw[sel,line width=1.4pt,rounded corners=2mm,fill=sel!7] (0,0) rectangle (4.7,4.5);
+\node[anchor=north,align=center,text width=43mm] at (2.35,4.4) {\textbf{Local FD-completion frontier}};
+\begin{scope}[shift={(0.9,1.7)}]\draw[->,black!60] (0,0)--(2.9,0) node[right,font=\scriptsize]{$b$};\draw[->,black!60] (0,0)--(0,1.65) node[above,font=\scriptsize]{cost};\draw[sel,line width=0.9pt](0,0.25)--(2.7,1.55);\draw[sel,line width=0.9pt](0,0.75)--(2.7,1.0);\draw[black!45,dashed](0,1.15)--(2.7,1.65);\end{scope}
+\node[anchor=north,align=center,text width=43mm] at (2.35,1.55) {Keep a route only if it can win for some report $b$.};
+\node[anchor=south,text=sel] at (2.35,0.08) {\textbf{Selected: safe and strong}};
+\end{scope}
+\end{tikzpicture}
+\end{document}

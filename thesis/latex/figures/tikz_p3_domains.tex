@@ -1,0 +1,43 @@
+% Part III. (a) Example ex:p3-finite: with the menu {18,25} every report is a tie.
+% (b) Route r_c of Example ex:twin on [18, infinity): beyond the largest breakpoint the
+%     envelope is flat (idle option) and the margin only decreases.
+\begin{tikzpicture}[font=\small]
+\begin{axis}[
+  name=left, width=0.46\linewidth, height=5.8cm,
+  xmin=14, xmax=29, ymin=17, ymax=33,
+  xlabel={report $b$ (USD/h)}, ylabel={cost $K_r+bW_r$ (USD)},
+  title={(a) Finite domain $\Theta=\{18,25\}$}, title style={font=\small},
+  label style={font=\small}, tick label style={font=\footnotesize},
+  axis lines=left, clip=false, xtick={14,18,21.5,25,29}]
+  \fill[gray!15] (axis cs:18,17) rectangle (axis cs:25,33);
+  \node[font=\scriptsize, gray!50!black, align=center] at (axis cs:21.5,31.6) {$r_2$ strictly cheapest\\on $(18,25)$};
+  \addplot[blue!70!black, very thick, domain=14:29, samples=2] {4+1.0*x};
+  \addplot[teal!70!black, very thick, domain=14:29, samples=2] {11.2+0.6*x};
+  \addplot[orange!85!black, very thick, domain=14:29, samples=2] {16.2+0.4*x};
+  \addplot[only marks, mark=*, mark size=2.4pt, red!75!black] coordinates {(18,22) (25,26.2)};
+  \node[font=\footnotesize, red!75!black, anchor=north west, align=left] at (axis cs:18.2,21.6) {tie $r_1,r_2$};
+  \node[font=\footnotesize, red!75!black, anchor=north west, align=left] at (axis cs:25.2,26) {tie $r_2,r_3$};
+  \node[font=\footnotesize, blue!70!black, anchor=west] at (axis cs:29,33) {$r_1$};
+  \node[font=\footnotesize, teal!70!black, anchor=west] at (axis cs:29,28.6) {$r_2$};
+  \node[font=\footnotesize, orange!85!black, anchor=west] at (axis cs:29,27.4) {$r_3$};
+\end{axis}
+\begin{axis}[
+  at={(left.east)}, anchor=west, xshift=22mm,
+  width=0.46\linewidth, height=5.8cm,
+  xmin=18, xmax=60, ymin=30, ymax=80,
+  xlabel={report $b$ (USD/h)}, ylabel={cost (USD)},
+  title={(b) Unbounded domain $\Theta=[18,\infty)$, route $r_c$}, title style={font=\small},
+  label style={font=\small}, tick label style={font=\footnotesize},
+  axis lines=left, clip=false, xtick={18,30,46.25,60}, xticklabels={18,30,46.25,$\cdots$},
+  legend style={font=\footnotesize, draw=none, fill=none, at={(0.02,0.98)}, anchor=north west}]
+  \addplot[fill=green!25, draw=none, forget plot] coordinates {(18,37.4) (30,47) (30,47) (18,32.6)} -- cycle;
+  \addplot[blue!70!black, line width=1.6pt] coordinates {(18,37.4) (46.25,60) (60,60)};
+  \addlegendentry{envelope $E_{r_c}$}
+  \addplot[red!75!black, thick, dashed, domain=18:60, samples=2] {11+1.2*x};
+  \addlegendentry{cost $c_{r_c}$}
+  \draw[black!50, dotted] (axis cs:46.25,30) -- (axis cs:46.25,60);
+  \addplot[only marks, mark=*, mark size=2pt, blue!70!black] coordinates {(46.25,60)};
+  \node[font=\scriptsize, align=left, anchor=north west] at (axis cs:46.6,57.5) {largest breakpoint:\\$E_{r_c}=q(S_{r_c})=60$\\beyond it};
+  \node[font=\scriptsize, green!40!black, align=left] at (axis cs:24,46) {$\mu_{r_c}>0$};
+\end{axis}
+\end{tikzpicture}

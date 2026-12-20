@@ -1,0 +1,281 @@
+% =====================================================================
+\chapter{METHODOLOGY}
+\label{ch:method}
+% =====================================================================
+
+This chapter compares the candidate methods of Section~\ref{sec:candidates}
+component by component and selects one for each
+(Section~\ref{sec:selection}), then presents the design of the proposed
+system: its structure, conceptual design and the justification of the
+techniques used (Section~\ref{sec:design}).
+
+\section{Approaches Comparison and Selection}
+\label{sec:selection}
+
+\subsection{Selection criteria}
+
+The candidates are compared against six criteria derived from the design
+requirements of Table~\ref{tab:requirements}:
+\begin{description}[leftmargin=1.2cm,style=nextline,itemsep=2pt]
+\item[C1] \emph{Truthfulness}: does the method keep reporting the true value
+of time a dominant strategy (R1)?
+\item[C2] \emph{Efficiency within the range}: is the selected allocation
+optimal among the generated routes (R4)?
+\item[C3] \emph{Bid independence}: is the method's output fixed before any
+report is read (R5)?
+\item[C4] \emph{Completeness or safety}: does a generation method find every
+needed route, and does a reduction rule leave all outcomes unchanged (R7)?
+\item[C5] \emph{Computational cost}: how much time and memory does it need at
+the instance sizes of the study (R8)?
+\item[C6] \emph{Verifiability}: can it be checked against an independent
+oracle (R9)?
+\end{description}
+C1, C3 and C4 are knock-out criteria: a method that fails one of them
+cannot be used, however fast it is.
+
+\subsection{Mechanism}
+
+Table~\ref{tab:cmp-mech} compares the candidate mechanisms. Posted prices
+and pay-as-bid fail C1 or C2: under pay-as-bid drivers gain from inflating
+their reports, and posted prices give up efficiency because the platform
+cannot see costs. Approximate VCG-like mechanisms give up either exact
+efficiency within the range or deterministic truthfulness. Exact VCG is the
+only candidate that satisfies all knock-out criteria; its cost is one extra
+exact solve per winner, which is acceptable if the solves are small, and
+reducing their size is exactly what the pruning rules address.
+\textbf{Selected: exact VCG with Clarke-pivot payments.} The greedy mechanism of \citet{li2026auction} is used as a benchmark in Chapter~\ref{ch:results}. Exact VCG has a second advantage: it remains truthful when a driver's type has more than one parameter (Proposition~\ref{p:p2-dsic}), whereas monotone single-parameter rules do not carry over.
+
+\begin{table}[t]
+\centering
+\caption{Comparison of candidate mechanisms}
+\label{tab:cmp-mech}
+\small
+\begin{tabular}{P{2.6cm}P{2.5cm}P{2.1cm}P{2.6cm}P{3.6cm}}
+\toprule
+Mechanism & C1 truthful & C2 efficient in range & C5 cost & Main drawback\\
+\midrule
+Posted price & Accept/decline only & No & One solve & Price must be tuned; inefficient allocation\\
+Pay-as-bid & No & On reports only & One solve & Drivers inflate reports; outcome depends on strategic reasoning\\
+Approximate / greedy VCG & In expectation or approx. & No & Low & Loses exactness or deterministic truthfulness\\
+\textbf{Exact VCG} & \textbf{Yes (DSIC)} & \textbf{Yes} & One solve per winner extra & Needs exact solves; payout premium (information rent)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Route generation}
+
+Table~\ref{tab:cmp-gen} compares the candidate route-generation methods. Each
+candidate was checked against brute-force enumeration on small instances; the
+test evidence is reported in Appendix~\ref{app:prelim-gen}.
+
+\begin{table}[t]
+\centering
+\caption{Comparison of candidate route-generation methods}
+\label{tab:cmp-gen}
+\small
+\begin{tabular}{P{5.6cm}P{2.0cm}P{2.0cm}P{4.4cm}}
+\toprule
+Method & C3 bid-independent & C4 complete & C5 cost\\
+\midrule
+Brute-force enumeration & Yes & Yes & Explosive; test oracle only\\
+Level-wise insertion & Yes & Yes & Stores many sequences\\
+Insertion with sequence dominance & Yes & \textbf{No} & --\\
+Insertion with lookahead dominance & Yes & \textbf{No} & Compresses well at depth 1 only\\
+Column generation & \textbf{No} & -- & --\\
+Detour-monotone branching & Yes & Yes & Occasional drivers only\\
+Recursive enumeration \citep{arslan2019crowdsourced} & Yes & Yes & Keeps every feasible route\\
+Minimum-time bundle routing \citep{li2026auction} & Yes & \textbf{No}$^{\mathrm{a}}$ & One route per bundle\\
+\textbf{Forward label-setting, exact key} & \textbf{Yes} & \textbf{Yes} & \textbf{Faster than level-wise insertion}\\
+\bottomrule
+\end{tabular}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize $^{\mathrm{a}}$\,Complete only if the route cost is proportional to time.\end{minipage}
+\end{table}
+
+The level-wise insertion method is complete but still stores too many sequences.
+Every attempt to compress it by comparing \emph{finished} sequences of the
+same bundle through a few summary numbers failed, for a structural reason:
+two sequences with the same summary can end at different positions, and a
+later order may be reachable cheaply from one but not from the other (a
+``hidden diagonal shortcut''). Forward label-setting avoids this flaw
+because it compares only labels that share the exact current node, the set
+of orders on board and the set of delivered orders; such labels have
+exactly the same future options, and the dominance argument of
+\citet{dumas1991pickup} applies. It passed every completeness check,
+including hand-built two-dimensional counterexamples designed to defeat
+it, and its compression improves as $n$ grows. Column generation is
+excluded by C3, because its pricing step uses dual values that depend on the
+reported costs. Detour-monotone branching is valuable but covers only one of
+the two classes. \textbf{Selected: forward label-setting with exact-key
+dominance for both classes (Algorithm~\ref{algo:dom}), followed by a same-bundle Pareto
+filter.} Chapter~\ref{ch:results} compares it with recursive enumeration and with minimum-time bundle routing.
+
+\subsection{Pool reduction}
+
+Table~\ref{tab:cmp-prune} compares the pool-reduction rules. Two rules that
+look natural are unsafe. A per-driver hull across bundles deletes a route
+whenever another route of the same driver is cheaper in both cost
+components; Example~\ref{ex:twin} shows that deleting such a route can change the
+optimum. Merging labels under a coarser key (dropping the delivered set, or
+keeping only its size) disagreed with brute-force enumeration in preliminary tests, because two labels with the same coarse key may serve different final bundles (modification~\ref{m:key} in Section~\ref{sec:stage1}). A non-local exact rule would be safe, but it must reason about the other drivers, which is NP-hard (Remark~\ref{rem:scope}).
+
+\begin{table}[t]
+\centering
+\caption{Comparison of candidate pool-reduction rules}
+\label{tab:cmp-prune}
+\small
+\begin{tabular}{P{5.6cm}P{2.6cm}P{2.0cm}P{3.6cm}}
+\toprule
+Rule & C3 bid-independent & C4 safe & Reduction\\
+\midrule
+No reduction & Yes & Yes & None\\
+Same-bundle Pareto & Yes & Yes & Weak\\
+Per-driver hull across bundles & Yes & \textbf{No} & Strong\\
+Coarser label key & Yes & \textbf{No} & Strong\\
+Non-local exact rule & Yes & Yes & Strongest (NP-hard)\\
+\textbf{Local FD-completion frontier} & \textbf{Yes} & \textbf{Yes} & \textbf{Strong}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The local frontier is the only candidate that is bid-independent, provably
+safe and minimal (Theorem~\ref{t:frontier}), and it removes a large part of the pool (Table~\ref{tab:performance}).
+\textbf{Selected: the local FD-completion frontier $\Pi^\star$},
+computed for completed bundles in the route-generation loop. With two private cost parameters, the same frontier is computed by a three-variable linear programme per route (Part~II).
+
+\subsection{Payment computation}
+
+Re-solving the exact winner-removal problems is simple and verifiable.
+Its time depends on the instance and computational environment.
+Approximate counterfactuals fail C1
+and C2. \textbf{Selected: exact re-solve of every driver-removal problem.}
+
+\subsection{Selected approach}
+
+The selected approach is therefore an exact VCG mechanism on a
+bid-independent route pool generated by forward label-setting, reduced to
+the local FD-completion frontier, with winner determination and
+counterfactual problems solved exactly as set-partitioning MILPs.
+
+\section{Proposed Solution Approach}
+\label{sec:design}
+
+\subsection{System structure: inputs, process and outputs}
+
+Before the auction, the platform constructs a pool of delivery routes for each driver using publicly available information. The same bundle may be served by different routes with different distance-related costs $K_r$ and delivery times $W_r$. As shown in \eqref{eq:psp_cost}, the least-cost route may therefore depend on the driver's reported time-cost rate $b_i$, which is not yet known when the pool is constructed. Figure~\ref{fig:route-pipeline} illustrates how the route pools are used in the subsequent auction and payment procedure.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure1-allocation.png}
+\caption{Overview of the proposed framework.}
+\label{fig:route-pipeline}
+\end{figure}
+To construct these route pools, the proposed approach combines feasible route generation and local pruning. For each driver $i$, let $\Ks_i$ denote the route pool constructed by Algorithm~\ref{algo:overview}. In Section~\ref{sec:stage3}, we show that it is the smallest pool that a rule using only local information can retain while preserving the full-pool optimal costs throughout the class of instances considered there, provided that none of its routes has a tie route. Algorithm~\ref{algo:overview} below summarizes the procedure; Sections~\ref{sec:stage1} and~\ref{sec:stage3} of Chapter~\ref{ch:solution} describe and analyze its two components.
+
+
+
+Figure~\ref{fig:delivery-inputs} illustrates the delivery requests, drivers and fixed fleet that provide the inputs to the system. Each request specifies its pickup and delivery locations, time windows and service times. The platform uses public data to fix the route pools before collecting one report per driver. This makes the allocation range independent of the reports.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_3_2_delivery_inputs.png}
+\caption{Inputs to the proposed delivery system}
+\label{fig:delivery-inputs}
+\capnote{OD~2 and the gigworker are both eligible to serve order~B. The highlighted segment shows the pickup-to-delivery leg shared by the two candidate routes. The fixed fleet can serve orders that the auction does not assign to a driver.}
+\end{figure}
+
+The system returns the allocation of routes to drivers and orders to the fixed fleet, the payments, the optimal value, and run statistics such as pool sizes and computation times.
+
+\subsection{Conceptual design}
+
+The conceptual design separates what the platform knows and when. Table~\ref{tab:publicprivate} lists the public and private information in the two settings of Chapter~\ref{ch:solution}. The system has three phases that respect this separation.
+
+\begin{table}[htbp]
+\centering
+\caption{Public and private information in the proposed system}
+\label{tab:publicprivate}
+\small
+\begin{tabular}{P{6.2cm}P{1.1cm}P{1.1cm}P{3.0cm}P{2.6cm}}
+\toprule
+Item & GW & OD & Part I & Part II\\
+\midrule
+Origin, departure time, availability & Yes & Yes & Public & Public\\
+Personal destination, detour allowance & -- & Yes & Public & Public\\
+Cost per kilometre & Yes & Yes & Public ($\kappa$) & \textbf{Private} ($\alpha_i$)\\
+Value of time & Yes & Yes & \textbf{Private} ($\theta_i$) & \textbf{Private} ($\beta_i$)\\
+Message sent by the driver & Yes & Yes & $b_i\in\Theta$ & $(a_i,b_i)\in\Theta^2$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{enumerate}[label=\arabic*.,leftmargin=*,itemsep=4pt]
+\item \emph{Pre-auction phase.} From public data only, Algorithm~\ref{algo:overview} builds each driver's pool and keeps its local frontier. Each route is stored with its bundle, its stop sequence and the coefficients of its cost: $(K_r,W_r)$ in Part~I and $(L_r,W_r)$ in Part~II.
+\item \emph{Auction phase.} Each driver submits her report: one number in Part~I, two numbers in Part~II.
+\item \emph{Clearing phase.} The reported cost of each route is computed from its coefficients. The winner-determination problem selects routes and fixed-fleet assignments of minimum total reported cost; each winner is then removed in turn, the problem is solved again, and the Clarke-pivot payment is paid.
+\end{enumerate}
+
+\subsection{Route generation with local pruning}
+\label{sec:algoA}
+
+A label represents a partial route. Figure~\ref{fig:local-pruning-flowchart} shows how labels are extended and completed routes pruned for one driver.
+
+\begin{figure}[H]
+\centering
+\input{figures/tikz_flowchart}
+\caption{Route generation with local pruning for one driver}
+\label{fig:local-pruning-flowchart}
+\capnote{Algorithm~\ref{algo:overview} is the overview. Algorithm~\ref{algo:dom} generates the labels and removes dominated ones; Algorithm~\ref{algo:frontier} (Algorithm~\ref{algo:frontier2d} with two private parameters) tests the routes of every bundle completed at the current iteration.}
+\end{figure}
+
+Algorithm~\ref{algo:overview} first identifies feasible bundles of sizes below $B$ for use in the pickup subset test. The final run uses cap $B$ and builds routes one pickup or delivery node at a time. At iteration $m$, $\mathcal L_m$ contains the labels that have visited $m$ such nodes. Only completed routes that survive within-bundle dominance filtering are considered for local pruning.
+
+\begin{tcolorbox}[left=0pt,right=0pt,top=0pt,bottom=0pt,colback=blue!10!white,colframe=blue!50!white,boxrule=0.2pt,breakable]
+\renewcommand{\thealgorithm}{A}
+\begin{algorithm}[Route generation with local pruning]
+\label{algo:overview}
+\setcounter{step}{0}
+\leavevmode\par\noindent
+\textbf{Input:} Public driver and order data, time windows, bundle cap $B$, fixed-fleet prices $q$ and report range $\Theta$.\\
+\textbf{Output:} The route pools $(\Ks_i)_{i\in N}$.
+
+For each driver $i\in N$, perform Steps 1--4 independently.
+
+\step{} Run \textbf{route generation and label dominance} (Algorithm~\ref{algo:dom}) on the set of orders $O$ with cap 1. Initialize $\mathcal B_i$ with the feasible singleton bundles. If $\mathcal B_i=\varnothing$, set $\Ks_i=\varnothing$ and proceed to the next driver.
+
+\step{} \textbf{For} $k=2,\ldots,B-1$, run Algorithm~\ref{algo:dom} with cap $k$ and the \textbf{subset test} in \eqref{eq:subset-test}. Add the feasible bundles of size $k$ to $\mathcal B_i$.
+
+\step{} Initialize $\Ks_i=\varnothing$.
+
+\step{} Run Algorithm~\ref{algo:dom} with cap $B$, using $\mathcal B_i$ for the \textbf{subset test} in \eqref{eq:subset-test}. During route generation, filter the completed routes and apply Algorithm~\ref{algo:frontier} to their Pareto representatives as specified in Proposition~\ref{p:inloop}. Add the retained routes to $\Ks_i$.
+
+\step{} \textbf{Return} $(\Ks_i)_{i\in N}$.
+\end{algorithm}
+\end{tcolorbox}
+
+\noindent\textbf{Subset test.} If a driver cannot serve a subset of orders, then that driver cannot serve any bundle containing that subset (Proposition~\ref{prop:psp_struct}). Let $S'$ be the bundle formed by adding a new order to the current bundle. Smaller bundles are checked first, and $\mathcal B_i$ records those found feasible for driver $i$. Let $U$ denote a nonempty proper sub-bundle of $S'$.
+\begin{equation}
+\bigl(\exists\,U:\ \varnothing\ne U\subsetneq S',\ U\notin\mathcal B_i\bigr)
+\quad\Longrightarrow\quad S'\text{ is infeasible}.
+\label{eq:subset-test}
+\end{equation}
+The algorithm then skips the proposed pickup. Figure~\ref{fig:subset-test} gives an example with three orders.
+
+\begin{figure}[htbp]
+\centering
+\input{figures/tikz_subset_test}
+\caption{Subset test on three orders}
+\label{fig:subset-test}
+\capnote{The pair $\{2,3\}$ has no feasible route, so it is not in $\mathcal B_i$; the bundle $\{1,2,3\}$ contains it and is never started, although $\{1,2\}$ and $\{1,3\}$ are feasible.}
+\end{figure}
+
+The test uses the infeasible-subset principle stated by \cite[Observation~1]{arslan2019crowdsourced}, who attribute it to \citet{stiglic2015benefits}. By subset closure, it suffices to check the sub-bundles with one fewer order than $S'$. The final run applies local pruning as each bundle is completed and need not store the entire pool $R_i$ at once. Section~\ref{sec:combined} explains why the integrated frontier test returns $\Ks_i$. With two private cost parameters (Part~II), Step~4 uses Algorithm~\ref{algo:frontier2d} in place of Algorithm~\ref{algo:frontier}; everything else is unchanged.
+
+
+
+\subsection{Justification of the techniques}
+
+\paragraph{Set-partitioning model and an exact solver.} Winner determination is a set-partitioning problem with one row per order and one row per driver. Exactness is a correctness requirement rather than a quality target: the truthfulness argument needs proven optimal solutions and a tie-breaking rule that reads no report. A commercial solver (CPLEX~12.10) with zero optimality gap provides these.
+
+\paragraph{Label-setting for route generation.} Forward label-setting builds routes in the order in which they are driven, so waiting, time windows and the deadlines of both driver classes are evaluated exactly at every step. Its dominance rule is safe because it compares only labels in the same state (Proposition~\ref{p:dom}). The same pool serves both settings of Chapter~\ref{ch:solution}, because comparing distance costs $\kappa L$ is the same as comparing distances $L$ (Proposition~\ref{p:p2-dom}).
+
+\paragraph{The local frontier.} The frontier is the strongest reduction that can be certified without reading reports and without reasoning about other drivers, and it is exact for every admissible report (Theorems~\ref{t:frontier} and~\ref{t:p2-frontier}). With one private parameter, the cost of each route is a line in the report and membership is decided by comparing finitely many lines. With two parameters, the cost is a plane and membership is a linear programme in three variables.
+
+\paragraph{Verification.} Every claim of the mechanism rests on exactness, so the pools $F$, $R$ and $\Ks$ were compared on all completed instances and the results of different methods were audited against each other (Section~\ref{sec:sd-impl}).

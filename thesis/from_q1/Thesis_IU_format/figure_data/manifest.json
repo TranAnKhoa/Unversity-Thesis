@@ -1,0 +1,11 @@
+{
+  "scope": "sourced CORE; synthetic; figures are descriptive and not causal",
+  "sources": {
+    "results/01_Computational_Results/data/locked_run/T_base.jsonl": "d57f90e26abecc3237a85ad20860ea6fbb1ac1ce5fabf3f95e969fb733fb51b5",
+    "results/01_Computational_Results/data/locked_run/scale/stage_main.jsonl": "b7f8247db7d12e1fa59df24adaa2f27221f2dd8c656c18475deb0638cb73c0e4",
+    "results/01_Computational_Results/data/locked_run/scale/stage_probe.jsonl": "c9f32a245202e0b94909c45d0be5bd630d0b341e1e5b0b6910a216c8ba8c7c30",
+    "results/01_Computational_Results/data/locked_run/scale/stage_resource_retry_02.jsonl": "5bdbb07405ae3b1450fbc1a293504da573f78bc55fd6c8d7c357adac491038f4",
+    "results/01_Computational_Results/data/locked_run/tables/final_statistics.csv": "72752b6f405e470f696528b6fdd2d16aefe3e0e660fefc7bfab057eab0f10aae"
+  },
+  "units": "median with IQR unless otherwise stated; RQ1 mean and 95% instance bootstrap CI"
+}

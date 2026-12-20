@@ -1,0 +1,12 @@
+{
+ "cell": [
+  20,
+  40
+ ],
+ "kept_checked": 100,
+ "kept_bad": 0,
+ "rejected_checked": 100,
+ "rejected_bad": 0,
+ "max_abs_t_diff": 3.552713678800501e-15,
+ "details": []
+}

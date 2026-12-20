@@ -1,0 +1,341 @@
+% =====================================================================
+% Chapter 5. All numbers are those of Section 4 and the supplementary
+% material of the C&OR manuscript (December 2026).
+% =====================================================================
+\chapter{RESULTS AND DISCUSSION}
+\label{ch:results}\label{sec:numerical}
+
+This chapter reports the computational study of the mechanism of Part~I (Section~\ref{sec:part1}). We examine the size of the route pools and the computational effort required to construct them and solve the auction. The synthetic instances are pickup-and-delivery problems with time windows (PDPTW) and measure how label dominance and the local frontier reduce the pools. The Atlanta instances follow the pickup-and-delivery setting (PDP) of \citet{li2026auction}, without time windows, and benchmark the complete pipeline against their procedure. We also compare route generation with two published procedures and investigate the economic effects of using both driver classes and allowing multiple orders per route. Section~\ref{sec:exp-p23} then reports the computational study of the extension to two private parameters (Part~II).
+
+\paragraph{Hardware and software.} Experiments were run on a workstation with two Intel Xeon Silver 4516Y+ processors (48 physical cores in total), 256 GB of memory and Windows, using Python 3.7 and CPLEX 12.10. Each mixed-integer program used one CPLEX thread. The timings combine completed original runs with runs on the same inputs completed under larger resource limits. Workstation load varied across batches, so small timing differences, in particular below one second, should not be interpreted.
+\section{Experimental setup}\label{sec:experimental-setup}
+
+We use two sets of instances. The first consists of synthetic instances with gigworkers (GWs) and occasional drivers (ODs). The second uses locations, trips and travel data for Atlanta from the public data set of \citet{behrend2018data}; it contains ODs only. We reconstruct the Atlanta instances from the sampling procedure and model inputs described by \citet{li2026auction}. The rounded travel times are adjusted to satisfy the triangle inequality, and a 10-minute minimum is applied to baseline trip times. Table~\ref{tab:exp-setup} summarizes the main settings.
+
+\begin{table}[htbp]
+\centering
+\caption{Main experimental settings.}\label{tab:exp-setup}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.47\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}@{}}
+\toprule
+Setting & Value & Source \\
+\midrule
+Synthetic instances & $m$ drivers and $n$ orders, with $(m,n)\in\{(20,40),(40,40),(40,80),$ $(80,80),(80,160)\}$; $m/2$ GWs and $m/2$ ODs & Study design \\
+Synthetic area & $8\times8$ km & Study design \\
+Travel and service & 19.2 km/h; 4 min per pickup and delivery & \citet{reyes2018meal} \\
+Distance cost & $\kappa=0.45$ USD/km in synthetic instances & IRS mileage rate$^{\mathrm{a}}$ \\
+Time-cost rate & $\theta_i\sim U[18,25]$ USD/h; $\Theta=[18,25]$ & \citet{li2026auction}; study design \\
+OD detour limit & 23 min in synthetic instances & \citet{le2019crowd}$^{\mathrm{b}}$ \\
+Atlanta instances & OD only; $|N|,|O|\in\{50,100,150,200\}$; $\kappa=0$ & \citet{behrend2018data}; \citet{li2026auction} \\
+Time windows & Synthetic instances: pickup within 120 min and delivery within 240 min of the order release & Study design \\
+Bundle cap & $B=3$ in the main synthetic tests; $B\in\{1,3,5\}$ in the bundling experiment and Atlanta tests & Study design; \citet{li2026auction} \\
+Replications & 30 inputs per setting & \citet{li2026auction}; study design \\
+\bottomrule
+\end{tabular}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize $^{\mathrm{a}}$\,Internal Revenue Service, Notice 2026-10: 72.5 cents per business mile for 2026, i.e.\ 0.45 USD/km, \url{https://www.irs.gov/pub/irs-drop/n-26-10.pdf} (accessed 8 December 2026). $^{\mathrm{b}}$\,Mean maximum diversion, 23.4 min, that U.S.\ survey respondents would accept on a 20-minute trip.\end{minipage}
+\end{table}
+
+We consider three synthetic scenarios with low, medium and high target alignment ($a=0.5$, $0.7$ and $0.9$). The parameter $a$ is the target share of orders whose pickups are placed near an OD's direct trip. The main computational comparisons use $a=0.9$, so approximately 90\% of pickups are targeted for placement near such a trip. This setting gives the largest route pools of the three scenarios and the most competition among drivers for the same orders, because more orders lie within reach of an OD. It is also the least favourable setting for the frontier: under lower alignment, more orders cannot be served by any driver and remain with FD, and the frontier removes a larger share of $R$. At $(40,40)$, the mean size of $\Ks$ is 338, 795 and 2,150 routes for $a=0.5$, $0.7$ and $0.9$, against 61,460, 53,670 and 44,018 routes in $R$ (Table~\ref{tab:performance} and Table~\ref{tab:app-alignment}). The economic experiment considers all three scenarios. Each synthetic driver is available in a randomly generated time window within a 720-minute session. An order placed near an OD baseline trip is released within 23 minutes after that driver becomes available; the other orders are released uniformly over the first 600 minutes. For the synthetic instances, the fixed-fleet price for an order with direct distance $r$ miles is $9.75+0.75\max\{0,r-5\}$ USD, based on DoorDash Drive pricing\footnote{DoorDash, \emph{DoorDash Developer Services Terms: Delivery Fees}, \url{https://developer.doordash.com/en-US/terms/v2/2/} (accessed 9 November 2026).}. For the Atlanta instances, we use $60+2.78\max\{0,r-15\}$ USD, following \citet{li2026auction} to facilitate comparison.
+
+
+
+We distinguish the time to construct a pool before bidding from \emph{post-bid time}, which includes winner determination and the driver-removal problems used to compute Clarke payments on a fixed pool. Tables~\ref{tab:gen-comparison}--\ref{tab:pipeline} report mean $\pm$ sample standard deviation (SD). Bold marks the lowest mean for each comparable measure before rounding. Methods are compared on the same inputs with paired Wilcoxon signed-rank tests, with Holm adjustment within each table. The comparisons of post-bid times in Table~\ref{tab:performance}, of the generation times of Recursive and the proposed approach in Table~\ref{tab:gen-comparison}, and of cost and time in Table~\ref{tab:pipeline} are all significant at the 1\% level after adjustment.
+
+\emph{Tie routes.} Comparing nested bundles with $K$ and $W$ rounded to seven digits, tie routes (defined before Theorem~\ref{t:frontier}) occur on 10 of the 150 synthetic inputs: 0 of 30 at $(20,40)$, 1 of 30 at $(40,40)$ and at $(40,80)$, 2 of 30 at $(80,80)$ and 6 of 30 at $(80,160)$. The generator clamps coordinates to the $8\times 8$ km square, so some points lie on its edge, and an extra order can add no travel distance while its service time is absorbed by waiting. On the Atlanta pools, which have no service times and no distance costs, tie routes occur on 7, 26, 30 and 30 of 30 inputs at $(50,50)$, $(100,100)$, $(150,150)$ and $(200,200)$ (Table~\ref{tab:app-assump}). By Section~\ref{sec:ties}, a route of $\Ks$ can then be deleted by a safe local rule on inputs of this size only if it serves one order and, for each other order, has a tie route that serves this order in addition. This occurs on none of the tested inputs, so $\Ks$ is the smallest pool on all of them.
+
+\FloatBarrier
+\section{Computational performance on mixed instances}\label{sec:performance} To check the effect of pruning, we compare three route pools. $F$ contains all feasible routes. $R$ retains one route for each nondominated $(K,W)$ pair within a bundle and is constructed using the modified label-dominance procedure based on \citet{dumas1991pickup}. $\Ks$ further reduces $R$ using the local frontier test of Section~\ref{sec:stage3}. In the current runs, $F$, $R$ and $\Ks$ gave the same objective and Clarke payments to within $10^{-6}$ on every instance on which they completed: 120 instances for all three pools and 150 instances for $R$ and $\Ks$. We also evaluated a branch-and-price approach that generates routes during optimization through a pricing problem. The results are reported in Appendix~\ref{app:bp}. These checks support the implementation on the tested instances.
+
+
+
+Table~\ref{tab:performance} reports pool sizes and post-bid times for $a=0.9$. All 30 runs complete the post-bid phase on $R$ and $\Ks$ in every cell, and on $F$ in every cell except $(80,160)$. Moving from $F$ to $R$ removes routes with dominated cost pairs within each bundle, while the subsequent reduction from $R$ to $\Ks$ uses the local frontier test. At $(40,40)$, the mean sizes decrease from 693,964 routes in $F$ to 44,018 in $R$ and 2,150 in $\Ks$. Thus, the frontier reduces the pool further after label dominance, rather than accounting for the entire reduction from $F$ on its own. Figure~\ref{fig:perf} plots the means of Table~\ref{tab:performance} on a logarithmic scale: each of the two steps removes more than an order of magnitude of routes in every cell, and the post-bid time falls with the size of the pool.
+
+\begin{figure}[htbp]
+\centering
+\input{figures/pgf_performance}
+\caption{Pool size and post-bid time on mixed instances}
+\label{fig:perf}
+\capnote{$B=3$, $a=0.9$, logarithmic scale; data of Table~\ref{tab:performance}. $F$ has no completed post-bid run at $(80,160)$.}
+\end{figure}
+
+\begin{table}[htbp]
+
+\centering
+\caption{Pool size and post-bid time, mixed instances}\label{tab:performance}
+\footnotesize\setlength{\tabcolsep}{2pt}
+% Tables Generator: import this tabular to edit its cells.
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+         & \multicolumn{3}{c}{Pool size}                                                                                                                                                                                & \multicolumn{3}{c}{Post-bid time (s)}                                                                                                                                                                   \\ \cmidrule(lr){2-4} \cmidrule(l){5-7} 
+$(m,n)$  & $|F|$                                                                 & $|R|$                                                               & $|\Ks|$                                                        & $F$                                                             & $R$                                                               & $\Ks$                                                             \\ \midrule
+(20,40)  & 431.8\kern.45pt\(\pm\)\kern.45pt282.6       & 25.92\kern.45pt\(\pm\)\kern.45pt14.14       & 1.210\kern.45pt\(\pm\)\kern.45pt0.965      & 329.9\kern.45pt\(\pm\)\kern.45pt230.8 & 19.58\kern.45pt\(\pm\)\kern.45pt10.24     & 3.330\kern.45pt\(\pm\)\kern.45pt1.700       \\
+(40,40)  & 694.0\kern.45pt\(\pm\)\kern.45pt336.6       & 44.02\kern.45pt\(\pm\)\kern.45pt21.37       & 2.150\kern.45pt\(\pm\)\kern.45pt1.150    & 758.3\kern.45pt\(\pm\)\kern.45pt428.1 & 60.40\kern.45pt\(\pm\)\kern.45pt31.30     & 9.050\kern.45pt\(\pm\)\kern.45pt4.930       \\
+(40,80)  & 5,641\kern.45pt\(\pm\)\kern.45pt2,543         & 364.3\kern.45pt\(\pm\)\kern.45pt154.8       & 12.54\kern.45pt\(\pm\)\kern.45pt6.280   & 17,796\kern.45pt\(\pm\)\kern.45pt8,568 & 881.1\kern.45pt\(\pm\)\kern.45pt443.2     & 93.87\kern.45pt\(\pm\)\kern.45pt74.58     \\
+(80,80)  & 9,898\kern.45pt\(\pm\)\kern.45pt3,083         & 672.8\kern.45pt\(\pm\)\kern.45pt188.1       & 19.34\kern.45pt\(\pm\)\kern.45pt6.960   & 39,183\kern.45pt\(\pm\)\kern.45pt17,816 & 1,991\kern.45pt\(\pm\)\kern.45pt682.3      & 164.7\kern.45pt\(\pm\)\kern.45pt98.98    \\
+(80,160) & 75,029\kern.45pt\(\pm\)\kern.45pt27,027       & 5,071\kern.45pt\(\pm\)\kern.45pt1,736         & 136.9\kern.45pt\(\pm\)\kern.45pt40.10   & --                                    & 56,019\kern.45pt\(\pm\)\kern.45pt21,874     & 5,921\kern.45pt\(\pm\)\kern.45pt5,808 \\ \bottomrule
+\end{tabular}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize\emph{Note.} Pool sizes are in thousands ($10^3$). Entries are mean $\pm$ sample SD over the 30 inputs of each cell. $|F|$ equals the number of routes generated by Recursive on the same inputs (Table~\ref{tab:gen-comparison}). -- marks the cell without completed post-bid runs. The $F$ runs at $(40,80)$ and $(80,80)$ were executed as parallel single-thread jobs on the same workstation. At $(80,160)$, 15 post-bid times on $R$ are sums of solve times assembled across resumed attempts.\end{minipage}
+\capnote{$B=3$, $a=0.9$.}
+\end{table}
+
+At $(40,80)$, mean post-bid time is 93.87 s on $\Ks$, compared with 881.1 s on $R$ and 17,796 s on $F$; the mean per-instance ratios are $13.36\pm10.64$ for $R/\Ks$ and $269.5\pm203.4$ for $F/\Ks$. At $(80,80)$, the mean times are 164.7 s on $\Ks$, 1,991 s on $R$ and 39,183 s on $F$, with ratios of $15.25\pm8.20$ and $302.7\pm201.0$, respectively. At $(80,160)$, all 30 runs complete the post-bid phase on both $R$ and $\Ks$, with mean times of 56,019 s and 5,921 s and a mean per-instance ratio of $14.44\pm8.11$ ($15.57\pm7.32$ on the 15 runs of $R$ that were not interrupted); $F$ has no completed post-bid run in this cell.
+
+We compare the proposed approach with adapted implementations of two published procedures:
+\begin{itemize}
+\item \textbf{LZ}, based on the bid construction algorithm in the online appendix of \citet{li2026auction}, examines candidate bundles and solves a routing problem to determine the minimum route time for each feasible bundle.
+\item \textbf{Recursive route generation} (Recursive), based on the exact recursive algorithm (Algorithms 1--3) of \citet{arslan2019crowdsourced}, extends smaller bundles by inserting pickup and delivery stops and retains their feasible routes.
+\end{itemize}
+The \textbf{proposed approach} uses label dominance and local frontier pruning to construct $\Ks$ (Algorithm~\ref{algo:overview}). Both benchmarks are adapted to our feasibility conditions; their GW versions additionally adapt procedures originally formulated for drivers with destinations. Neither publication provides code, so both benchmarks are our implementations of the published descriptions.
+
+LZ retains one minimum-time route per feasible bundle. We report its output in bundles and the outputs of Recursive and the proposed approach in routes. Recursive retains all feasible routes, while the proposed approach retains routes on the local frontier.
+
+\begin{table}[htbp]
+\centering
+\caption{Output size and generation time, mixed instances}\label{tab:gen-comparison}
+\footnotesize\setlength{\tabcolsep}{1pt}
+\renewcommand{\arraystretch}{1.08}
+% Tables Generator: import this tabular to edit its cells.
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+\toprule
+         &       & \multicolumn{2}{c}{LZ}                                                                                                                      & \multicolumn{2}{c}{Recursive}                                                                                                             & \multicolumn{2}{c}{Proposed approach}                                                                                              \\ \cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(l){7-8} 
+$(m,n)$  & Class & \multicolumn{1}{c}{Bundles}                                                             & \multicolumn{1}{c}{Time (s)}                                                              & \multicolumn{1}{c}{Routes}                                                                & \multicolumn{1}{c}{Time (s)}                                                          & \multicolumn{1}{c}{Routes}                                                         & \multicolumn{1}{c}{Time (s)}                                                          \\ \midrule
+(20,40)  & OD    & 0.061\kern.45pt\(\pm\)\kern.45pt0.021               & 1.423\kern.45pt\(\pm\)\kern.45pt0.677           & 0.067\kern.45pt\(\pm\)\kern.45pt0.026                 & \textbf{0.019}\kern.45pt\(\pm\)\kern.45pt0.011       & 0.061\kern.45pt\(\pm\)\kern.45pt0.021          & 0.024\kern.45pt\(\pm\)\kern.45pt0.009       \\
+         & GW    & 16.50\kern.45pt\(\pm\)\kern.45pt8.900        & 192.3\kern.45pt\(\pm\)\kern.45pt109.3       & 431.7\kern.45pt\(\pm\)\kern.45pt282.6       & 10.37\kern.45pt\(\pm\)\kern.45pt6.820      & 1.150\kern.45pt\(\pm\)\kern.45pt0.960      & \textbf{4.895}\kern.45pt\(\pm\)\kern.45pt3.270       \\
+(40,40)  & OD    & 0.102\kern.45pt\(\pm\)\kern.45pt0.027              & 2.621\kern.45pt\(\pm\)\kern.45pt0.805           & 0.113\kern.45pt\(\pm\)\kern.45pt0.034                & \textbf{0.026}\kern.45pt\(\pm\)\kern.45pt0.011       & 0.102\kern.45pt\(\pm\)\kern.45pt0.027         & 0.037\kern.45pt\(\pm\)\kern.45pt0.013       \\
+         & GW    & 28.30\kern.45pt\(\pm\)\kern.45pt13.80       & 332.3\kern.45pt\(\pm\)\kern.45pt154.5       & 693.9\kern.45pt\(\pm\)\kern.45pt336.6       & 17.07\kern.45pt\(\pm\)\kern.45pt8.030      & 2.050\kern.45pt\(\pm\)\kern.45pt1.140    & \textbf{7.741}\kern.45pt\(\pm\)\kern.45pt3.936       \\
+(40,80)  & OD    & 0.218\kern.45pt\(\pm\)\kern.45pt0.051              & 6.101\kern.45pt\(\pm\)\kern.45pt1.776           & 0.248\kern.45pt\(\pm\)\kern.45pt0.070                & \textbf{0.070}\kern.45pt\(\pm\)\kern.45pt0.021       & 0.218\kern.45pt\(\pm\)\kern.45pt0.051         & 0.094\kern.45pt\(\pm\)\kern.45pt0.033       \\
+         & GW    & 231.3\kern.45pt\(\pm\)\kern.45pt98.70      & 2,612\kern.45pt\(\pm\)\kern.45pt1,315   & 5,641\kern.45pt\(\pm\)\kern.45pt2,543   & 136.4\kern.45pt\(\pm\)\kern.45pt60.40    & 12.30\kern.45pt\(\pm\)\kern.45pt6.300   & \textbf{76.15}\kern.45pt\(\pm\)\kern.45pt34.52     \\
+(80,80)  & OD    & 0.355\kern.45pt\(\pm\)\kern.45pt0.081              & 9.986\kern.45pt\(\pm\)\kern.45pt2.945           & 0.391\kern.45pt\(\pm\)\kern.45pt0.098                & \textbf{0.110}\kern.45pt\(\pm\)\kern.45pt0.041       & 0.355\kern.45pt\(\pm\)\kern.45pt0.081         & 0.144\kern.45pt\(\pm\)\kern.45pt0.053       \\
+         & GW    & 431.1\kern.45pt\(\pm\)\kern.45pt115.3     & 5,112\kern.45pt\(\pm\)\kern.45pt2,006   & 9,898\kern.45pt\(\pm\)\kern.45pt3,083   & 245.1\kern.45pt\(\pm\)\kern.45pt70.50    & 19.00\kern.45pt\(\pm\)\kern.45pt6.900   & \textbf{132.0}\kern.45pt\(\pm\)\kern.45pt41.50    \\
+(80,160) & OD    & 0.794\kern.45pt\(\pm\)\kern.45pt0.163             & 32.22\kern.45pt\(\pm\)\kern.45pt9.950          & 0.925\kern.45pt\(\pm\)\kern.45pt0.210               & \textbf{0.363}\kern.45pt\(\pm\)\kern.45pt0.113       & 0.794\kern.45pt\(\pm\)\kern.45pt0.163        & 0.467\kern.45pt\(\pm\)\kern.45pt0.150       \\
+         & GW    & 3,281\kern.45pt\(\pm\)\kern.45pt1,113 & 39,480\kern.45pt\(\pm\)\kern.45pt11,657 & 75,028\kern.45pt\(\pm\)\kern.45pt27,027 & 2,043\kern.45pt\(\pm\)\kern.45pt909.0 & 136.1\kern.45pt\(\pm\)\kern.45pt40.00 & \textbf{1,099}\kern.45pt\(\pm\)\kern.45pt389.0 \\ \bottomrule
+\end{tabular*}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize\emph{Note.} Bundle and route counts are in thousands ($10^3$). The OD times of Recursive and the proposed approach come from one batch run on all 30 inputs.\end{minipage}
+\capnote{$B=3$, $a=0.9$.}
+\end{table}
+
+Table~\ref{tab:gen-comparison} reports output sizes and generation times on all 30 inputs in each cell. Recursive has the shortest mean generation time in all five OD cases, while the proposed approach has the shortest mean in all five GW cases. At $(80,160)$, mean GW generation times are 39,480 s for LZ, 2,043 s for Recursive and 1,099 s for the proposed approach.
+
+Table~\ref{tab:app-gen-levels} in Appendix~\ref{app:supp} compares the generation of $R$ and $\Ks$ on the same inputs. The local frontier test adds no measurable generation cost: generating $R$ takes 0.99 to 1.10 times as long as generating $\Ks$ (per-input medians), so $\Ks$ is generated faster in the three larger cells.
+
+\section{Results on Atlanta road data}\label{sec:atlanta}
+
+The Atlanta instances provide an OD-only comparison with $\kappa=0$ in the pickup-and-delivery setting of \citet{li2026auction}. Without time windows, service times or waiting, $K$ and $W$ of a route are both proportional to its travel time, so each bundle has a single nondominated route and the frontier can act only through the fixed-fleet price. At the price of \citet{li2026auction}, $\Ks$ and $R$ coincide in the tested instances (Table~\ref{tab:fd-sweep}). At this price, every order that at least one OD can serve is assigned to an OD in all tested instances, and FD serves only the orders that no OD can reach. The number of feasible drivers, reported in Tables~\ref{tab:atlanta-comparison} and~\ref{tab:pipeline}, therefore limits most assignments. Table~\ref{tab:atlanta-comparison} compares the three procedures across four instance sizes and three bundle caps. Tables~\ref{tab:atlanta-comparison} and~\ref{tab:pipeline} report the rounded mean number of drivers who can serve at least one order.
+
+\begin{table}[htbp]
+\centering
+\caption{Output size and end-to-end times on Atlanta instances.}\label{tab:atlanta-comparison}
+\footnotesize\setlength{\tabcolsep}{1pt}
+\renewcommand{\arraystretch}{1.08}
+% Tables Generator: import this tabular to edit its cells.
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llcrrrrrr@{}}
+\toprule
+            &     &                                                            & \multicolumn{2}{c}{LZ}                                                                                                               & \multicolumn{2}{c}{Recursive}                                                                                                          & \multicolumn{2}{c}{Proposed approach}                                                                                            \\ \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(l){8-9} 
+$(|N|,|O|)$ & $B$ & \begin{tabular}[c]{@{}c@{}}Feasible\\ drivers\end{tabular} & \multicolumn{1}{c}{Bundles}                                                      & \multicolumn{1}{c}{Time (s)}                                                              & \multicolumn{1}{c}{Routes}                                                          & \multicolumn{1}{c}{Time (s)}                                                             & \multicolumn{1}{c}{Routes}                                                       & \multicolumn{1}{c}{Time (s)}                                                          \\ \midrule
+(50,50)     & 1   & \multirow{3}{*}{14}                                        & 0.090\kern.45pt\(\pm\)\kern.45pt0.032        & 7.372\kern.45pt\(\pm\)\kern.45pt0.629           & 0.090\kern.45pt\(\pm\)\kern.45pt0.032           & 0.474\kern.45pt\(\pm\)\kern.45pt0.175          & 0.090\kern.45pt\(\pm\)\kern.45pt0.032        & \textbf{0.466}\kern.45pt\(\pm\)\kern.45pt0.170       \\
+(50,50)     & 3   &                                                            & 0.229\kern.45pt\(\pm\)\kern.45pt0.175      & 15.25\kern.45pt\(\pm\)\kern.45pt11.02         & 0.514\kern.45pt\(\pm\)\kern.45pt0.621         & 1.996\kern.45pt\(\pm\)\kern.45pt7.796          & 0.229\kern.45pt\(\pm\)\kern.45pt0.175      & \textbf{0.780}\kern.45pt\(\pm\)\kern.45pt1.531       \\
+(50,50)     & 5   &                                                            & 0.235\kern.45pt\(\pm\)\kern.45pt0.190      & 23.73\kern.45pt\(\pm\)\kern.45pt46.53         & 0.570\kern.45pt\(\pm\)\kern.45pt0.778         & 3.390\kern.45pt\(\pm\)\kern.45pt13.89         & 0.235\kern.45pt\(\pm\)\kern.45pt0.190      & \textbf{1.436}\kern.45pt\(\pm\)\kern.45pt2.571       \\
+(100,100)   & 1   & \multirow{3}{*}{40}                                        & 0.350\kern.45pt\(\pm\)\kern.45pt0.075       & 23.08\kern.45pt\(\pm\)\kern.45pt2.290          & 0.350\kern.45pt\(\pm\)\kern.45pt0.075          & 1.624\kern.45pt\(\pm\)\kern.45pt0.455          & 0.350\kern.45pt\(\pm\)\kern.45pt0.075       & \textbf{1.585}\kern.45pt\(\pm\)\kern.45pt0.490       \\
+(100,100)   & 3   &                                                            & 1.430\kern.45pt\(\pm\)\kern.45pt0.620    & 97.42\kern.45pt\(\pm\)\kern.45pt42.28         & 4.020\kern.45pt\(\pm\)\kern.45pt2.930     & 7.637\kern.45pt\(\pm\)\kern.45pt5.819          & 1.430\kern.45pt\(\pm\)\kern.45pt0.620    & \textbf{4.732}\kern.45pt\(\pm\)\kern.45pt2.666       \\
+(100,100)   & 5   &                                                            & 1.530\kern.45pt\(\pm\)\kern.45pt0.720    & 320.2\kern.45pt\(\pm\)\kern.45pt362.9       & 6.250\kern.45pt\(\pm\)\kern.45pt7.810     & 15.10\kern.45pt\(\pm\)\kern.45pt15.18        & 1.530\kern.45pt\(\pm\)\kern.45pt0.720    & \textbf{9.742}\kern.45pt\(\pm\)\kern.45pt5.270       \\
+(150,150)   & 1   & \multirow{3}{*}{65}                                        & 0.740\kern.45pt\(\pm\)\kern.45pt0.128      & 51.45\kern.45pt\(\pm\)\kern.45pt9.720          & 0.740\kern.45pt\(\pm\)\kern.45pt0.128         & \textbf{5.688}\kern.45pt\(\pm\)\kern.45pt6.208          & 0.740\kern.45pt\(\pm\)\kern.45pt0.128      & 5.761\kern.45pt\(\pm\)\kern.45pt6.457       \\
+(150,150)   & 3   &                                                            & 4.770\kern.45pt\(\pm\)\kern.45pt2.500  & 404.9\kern.45pt\(\pm\)\kern.45pt225.8       & 16.30\kern.45pt\(\pm\)\kern.45pt13.40   & 290.9\kern.45pt\(\pm\)\kern.45pt1,308        & 4.770\kern.45pt\(\pm\)\kern.45pt2.500  & \textbf{36.96}\kern.45pt\(\pm\)\kern.45pt72.76     \\
+(150,150)   & 5   &                                                            & 5.780\kern.45pt\(\pm\)\kern.45pt3.740  & 3,873\kern.45pt\(\pm\)\kern.45pt7,649   & 49.10\kern.45pt\(\pm\)\kern.45pt99.10   & 2,181\kern.45pt\(\pm\)\kern.45pt11,128 & 5.780\kern.45pt\(\pm\)\kern.45pt3.740  & \textbf{74.30}\kern.45pt\(\pm\)\kern.45pt113.6    \\
+(200,200)   & 1   & \multirow{3}{*}{95}                                        & 1.310\kern.45pt\(\pm\)\kern.45pt0.110    & 95.92\kern.45pt\(\pm\)\kern.45pt4.420          & 1.310\kern.45pt\(\pm\)\kern.45pt0.110       & 9.411\kern.45pt\(\pm\)\kern.45pt1.500          & 1.310\kern.45pt\(\pm\)\kern.45pt0.110    & \textbf{8.937}\kern.45pt\(\pm\)\kern.45pt1.346       \\
+(200,200)   & 3   &                                                            & 12.80\kern.45pt\(\pm\)\kern.45pt4.700 & 1,395\kern.45pt\(\pm\)\kern.45pt1,007     & 47.80\kern.45pt\(\pm\)\kern.45pt28.70   & 1,135\kern.45pt\(\pm\)\kern.45pt5,142      & 12.80\kern.45pt\(\pm\)\kern.45pt4.700 & \textbf{253.1}\kern.45pt\(\pm\)\kern.45pt848.8     \\
+(200,200)   & 5   &                                                            & 17.70\kern.45pt\(\pm\)\kern.45pt9.100 & 21,765\kern.45pt\(\pm\)\kern.45pt30,979 & 188.9\kern.45pt\(\pm\)\kern.45pt246.5 & 3,371\kern.45pt\(\pm\)\kern.45pt10,879 & 17.70\kern.45pt\(\pm\)\kern.45pt9.100 & \textbf{570.0}\kern.45pt\(\pm\)\kern.45pt1,388 \\ \bottomrule
+\end{tabular*}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize\emph{Note.} Bundle and route counts are in thousands ($10^3$). Time is the end-to-end time of the exact pipeline on each procedure's pool: route or bundle generation, winner determination, all driver-removal problems for the Clarke payments and tie-breaking, measured within one attempt.\end{minipage}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{Greedy and VCG pipelines on Atlanta instances.}\label{tab:pipeline}
+\footnotesize\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.08}
+% Tables Generator: import this tabular to edit its cells.
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llcrrrrr@{}}
+\toprule
+\multirow{2}{*}{$(|N|,|O|)$} & \multirow{2}{*}{$B$} & \multirow{2}{*}{\shortstack{Feasible\\drivers}} & \multicolumn{2}{c}{Total time (s)} & \multicolumn{2}{c}{Objective value (USD)} & \multirow{2}{*}{\shortstack{Cost gap\\(\%)}} \\ \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+ & & & \multicolumn{1}{c}{\shortstack{LZ +\\greedy}} & \multicolumn{1}{c}{\shortstack{Proposed +\\VCG}} & \multicolumn{1}{c}{\shortstack{LZ +\\greedy}} & \multicolumn{1}{c}{\shortstack{Proposed +\\VCG}} & \\ \midrule
+(50,50)     & 1   & \multirow{3}{*}{14}                                        & 7.020\kern.45pt\(\pm\)\kern.45pt0.612           & \textbf{0.466}\kern.45pt\(\pm\)\kern.45pt0.170       & 2,488\kern.45pt\(\pm\)\kern.45pt139.2 & \textbf{2,410}\kern.45pt\(\pm\)\kern.45pt144.9 & 3.290\kern.45pt\(\pm\)\kern.45pt2.280  \\
+(50,50)     & 3   &                                                            & 14.56\kern.45pt\(\pm\)\kern.45pt9.820          & \textbf{0.780}\kern.45pt\(\pm\)\kern.45pt1.531       & 2,310\kern.45pt\(\pm\)\kern.45pt169.2 & \textbf{2,199}\kern.45pt\(\pm\)\kern.45pt211.2 & 5.320\kern.45pt\(\pm\)\kern.45pt3.950  \\
+(50,50)     & 5   &                                                            & 23.04\kern.45pt\(\pm\)\kern.45pt44.89         & \textbf{1.436}\kern.45pt\(\pm\)\kern.45pt2.571       & 2,295\kern.45pt\(\pm\)\kern.45pt172.0 & \textbf{2,197}\kern.45pt\(\pm\)\kern.45pt209.9 & 4.710\kern.45pt\(\pm\)\kern.45pt3.380  \\
+(100,100)   & 1   & \multirow{3}{*}{40}                                        & 21.91\kern.45pt\(\pm\)\kern.45pt2.170          & \textbf{1.585}\kern.45pt\(\pm\)\kern.45pt0.490       & 4,866\kern.45pt\(\pm\)\kern.45pt171.8 & \textbf{4,622}\kern.45pt\(\pm\)\kern.45pt195.1 & 5.330\kern.45pt\(\pm\)\kern.45pt2.260  \\
+(100,100)   & 3   &                                                            & 93.33\kern.45pt\(\pm\)\kern.45pt40.45         & \textbf{4.732}\kern.45pt\(\pm\)\kern.45pt2.666       & 4,453\kern.45pt\(\pm\)\kern.45pt237.5 & \textbf{4,085}\kern.45pt\(\pm\)\kern.45pt278.7 & 9.160\kern.45pt\(\pm\)\kern.45pt3.140  \\
+(100,100)   & 5   &                                                            & 315.6\kern.45pt\(\pm\)\kern.45pt361.2       & \textbf{9.742}\kern.45pt\(\pm\)\kern.45pt5.270       & 4,381\kern.45pt\(\pm\)\kern.45pt238.5 & \textbf{4,074}\kern.45pt\(\pm\)\kern.45pt285.8 & 7.660\kern.45pt\(\pm\)\kern.45pt2.590  \\
+(150,150)   & 1   & \multirow{3}{*}{65}                                        & 46.51\kern.45pt\(\pm\)\kern.45pt6.330          & \textbf{5.761}\kern.45pt\(\pm\)\kern.45pt6.457       & 7,212\kern.45pt\(\pm\)\kern.45pt192.2 & \textbf{6,823}\kern.45pt\(\pm\)\kern.45pt250.3 & 5.740\kern.45pt\(\pm\)\kern.45pt1.950  \\
+(150,150)   & 3   &                                                            & 370.1\kern.45pt\(\pm\)\kern.45pt206.7       & \textbf{36.96}\kern.45pt\(\pm\)\kern.45pt72.76     & 6,517\kern.45pt\(\pm\)\kern.45pt279.7 & \textbf{5,866}\kern.45pt\(\pm\)\kern.45pt324.9 & 11.18\kern.45pt\(\pm\)\kern.45pt2.270 \\
+(150,150)   & 5   &                                                            & 3,828\kern.45pt\(\pm\)\kern.45pt7,631   & \textbf{74.30}\kern.45pt\(\pm\)\kern.45pt113.6    & 6,382\kern.45pt\(\pm\)\kern.45pt309.4 & \textbf{5,831}\kern.45pt\(\pm\)\kern.45pt345.6 & 9.540\kern.45pt\(\pm\)\kern.45pt1.940  \\
+(200,200)   & 1   & \multirow{3}{*}{95}                                        & 88.82\kern.45pt\(\pm\)\kern.45pt4.000          & \textbf{8.937}\kern.45pt\(\pm\)\kern.45pt1.346       & 9,563\kern.45pt\(\pm\)\kern.45pt203.2 & \textbf{8,983}\kern.45pt\(\pm\)\kern.45pt278.8 & 6.500\kern.45pt\(\pm\)\kern.45pt1.820  \\
+(200,200)   & 3   &                                                            & 1,146\kern.45pt\(\pm\)\kern.45pt436.0     & \textbf{253.1}\kern.45pt\(\pm\)\kern.45pt848.8   & 8,564\kern.45pt\(\pm\)\kern.45pt274.2 & \textbf{7,580}\kern.45pt\(\pm\)\kern.45pt312.3 & 13.05\kern.45pt\(\pm\)\kern.45pt2.290 \\
+(200,200)   & 5   &                                                            & 21,395\kern.45pt\(\pm\)\kern.45pt30,917 & \textbf{570.0}\kern.45pt\(\pm\)\kern.45pt1,388 & 8,341\kern.45pt\(\pm\)\kern.45pt272.8 & \textbf{7,489}\kern.45pt\(\pm\)\kern.45pt314.6 & 11.43\kern.45pt\(\pm\)\kern.45pt2.140 \\ \bottomrule
+\end{tabular*}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize\emph{Note.} Total time of LZ + greedy is LZ bundle generation plus the greedy allocation with second-best payments; total time of Proposed + VCG is the exact pipeline time of Table~\ref{tab:atlanta-comparison}. For each instance, $\mathrm{Cost\ gap}(\%)=100\,(Z_{\mathrm{greedy}}-Z_{\mathrm{VCG}})/Z_{\mathrm{VCG}}$, where $Z_{\mathrm{greedy}}$ and $Z_{\mathrm{VCG}}$ are the allocation costs of the two pipelines.\end{minipage}
+\end{table}
+% Detailed timing table retained for supplementary material.
+
+The proposed approach has the lowest mean total time in eleven of the twelve cells of Table~\ref{tab:atlanta-comparison}; at $(150,150)$ and $B=1$, Recursive is marginally lower (5.688 s against 5.761 s). The difference between Recursive and the proposed approach is statistically significant (Holm-adjusted $p<0.05$) for $B=3$ at all four sizes and not significant at $B=1$. For $B=5$, Recursive and the proposed approach were timed in different batches, so we do not test this difference; the per-input median ratio of their total times is 0.89, 1.15, 1.41 and 2.15 for the four sizes. At $(200,200)$ and $B=5$, mean totals are 21,765 s for LZ, 3,371 s for Recursive and 570.0 s for the proposed approach. The large SDs indicate substantial variation across instances; the paired tests are rank-based and do not depend on their size. Timing comparisons on the Atlanta instances use matched observations with all timing components measured within one attempt.
+
+The accompanying result audit checks 1,322 pairs of method results, with no mismatch in the identified base or driver-removal allocations at the recorded route precision ($10^{-12}$ USD for $K$ and $10^{-11}$ seconds for $W$). Objective values, payments and removal values differ by at most $6\times10^{-12}$ USD. These checks establish numerical agreement for the audited results; they are not a proof of exact arithmetic over the entire instance class.
+
+\paragraph{Sensitivity to the fixed-fleet price.} The frontier test discards a route only if some substitute, including serving its orders by the fixed fleet, costs no more for every admissible report. The Atlanta instances follow the purely spatial setting of \citet{li2026auction}, in which each bundle has a single nondominated route, whereas the algorithm is designed for pickup and delivery with time windows. We therefore add the time windows and service times of the synthetic instances to the 30 inputs with $(100,100)$ and $B=3$, and scale the price rule of \citet{li2026auction} by $\lambda\in\{1,0.8,0.6,0.4,0.2,0.1\}$, together with the DoorDash-type rule, for $\kappa\in\{0,0.45\}$ (Panel B of Table~\ref{tab:fd-sweep}). For $\lambda\ge0.4$, $\Ks$ equals $R$ except for one route on 4 inputs. Once the price falls to about 12 USD per order, at $0.2\times$ LZ or the DoorDash-type rule, the fixed fleet competes with the ODs and $\Ks$ is smaller than $R$ on every input with $\kappa=0.45$; under the DoorDash-type rule it keeps 63 of about 100 routes. At $\lambda=0.1$ it keeps 26 routes with $\kappa=0$ and 9 with $\kappa=0.45$. These pools are too small for the reduction to shorten the post-bid time. Allocations, objectives, payments and removal values on $\Ks$ coincide with those on $R$ in every case.
+
+Table~\ref{tab:fd-sweep} compares $R$ and $\Ks$ on the 30 Atlanta inputs with $(|N|,|O|)=(100,100)$ and $B=3$ when the fixed-fleet price is lowered. Panel A uses the inputs of Table~\ref{tab:atlanta-comparison}. Panel B adds to the same inputs the pickup and delivery windows (120 and 240 minutes) and the 4-minute service time of the synthetic instances; OD departure times are drawn from $U[0,120]$ minutes and order release times uniformly between the earliest and latest departure. The windows reduce $R$ from about 1,429 to about 100 routes per input. In Panel B the median post-bid time ratio of $R$ to $\Ks$ lies between 0.87 and 1.24 for every price rule, because each solve takes 0.5 to 2.5 s regardless of the pool. The results for $B=1$ and $B=5$ and for $(200,200)$ lead to the same conclusions. The allocation, objective, Clarke payments and driver-removal values obtained on $\Ks$ coincide with those obtained on $R$ in every case.
+
+\begin{table}[htbp]
+\centering
+\caption{Pools under lower fixed-fleet prices}\label{tab:fd-sweep}
+\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Price rule & Mean $q$ (USD) & $|R|$ & $|\Ks|$ & $|R|/|\Ks|$ & Inputs with $\Ks\neq R$ \\ \midrule
+\multicolumn{6}{@{}l}{\emph{Panel A. Without time windows, $\kappa=0$}} \\
+$1.0\times$ LZ & 60.51 & 1,429\kern.45pt\(\pm\)\kern.45pt618.7 & 1,429\kern.45pt\(\pm\)\kern.45pt618.7 & 1.000 & 0/30 \\
+$0.8\times$ LZ & 48.41 & 1,429\kern.45pt\(\pm\)\kern.45pt618.7 & 1,429\kern.45pt\(\pm\)\kern.45pt618.7 & 1.000 & 0/30 \\
+$0.6\times$ LZ & 36.31 & 1,429\kern.45pt\(\pm\)\kern.45pt618.7 & 1,429\kern.45pt\(\pm\)\kern.45pt618.7 & 1.000 & 0/30 \\
+$0.4\times$ LZ & 24.21 & 1,429\kern.45pt\(\pm\)\kern.45pt618.7 & 1,429\kern.45pt\(\pm\)\kern.45pt618.7 & 1.000 & 0/30 \\
+$0.2\times$ LZ & 12.10 & 1,429\kern.45pt\(\pm\)\kern.45pt618.7 & 1,429\kern.45pt\(\pm\)\kern.45pt618.7 & 1.000 & 2/30 \\
+$0.1\times$ LZ & 6.050 & 1,429\kern.45pt\(\pm\)\kern.45pt618.7 & 1,103\kern.45pt\(\pm\)\kern.45pt529.9 & 1.341\kern.45pt\(\pm\)\kern.45pt0.139 & 30/30 \\
+DoorDash type & 12.82 & 1,429\kern.45pt\(\pm\)\kern.45pt618.7 & 1,425\kern.45pt\(\pm\)\kern.45pt618.7 & 1.003\kern.45pt\(\pm\)\kern.45pt0.004 & 23/30 \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Panel B. With time windows, $\kappa=0$}} \\
+$1.0\times$ LZ & 60.51 & 100\kern.45pt\(\pm\)\kern.45pt34 & 100\kern.45pt\(\pm\)\kern.45pt34 & 1.000 & 0/30 \\
+$0.8\times$ LZ & 48.41 & 100\kern.45pt\(\pm\)\kern.45pt34 & 100\kern.45pt\(\pm\)\kern.45pt34 & 1.000 & 0/30 \\
+$0.6\times$ LZ & 36.31 & 100\kern.45pt\(\pm\)\kern.45pt34 & 100\kern.45pt\(\pm\)\kern.45pt34 & 1.000 & 0/30 \\
+$0.4\times$ LZ & 24.21 & 100\kern.45pt\(\pm\)\kern.45pt34 & 100\kern.45pt\(\pm\)\kern.45pt34 & 1.000 & 0/30 \\
+$0.2\times$ LZ & 12.10 & 100\kern.45pt\(\pm\)\kern.45pt34 & 100\kern.45pt\(\pm\)\kern.45pt34 & 1.000 & 0/30 \\
+$0.1\times$ LZ & 6.050 & 100\kern.45pt\(\pm\)\kern.45pt34 & 26\kern.45pt\(\pm\)\kern.45pt11 & 4.431\kern.45pt\(\pm\)\kern.45pt1.820 & 30/30 \\
+DoorDash type & 12.82 & 100\kern.45pt\(\pm\)\kern.45pt34 & 94\kern.45pt\(\pm\)\kern.45pt31 & 1.071\kern.45pt\(\pm\)\kern.45pt0.056 & 25/30 \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Panel B (cont.). With time windows, $\kappa=0.45$ USD/km}} \\
+$1.0\times$ LZ & 60.51 & 101\kern.45pt\(\pm\)\kern.45pt34 & 100\kern.45pt\(\pm\)\kern.45pt34 & 1.001\kern.45pt\(\pm\)\kern.45pt0.004 & 4/30 \\
+$0.8\times$ LZ & 48.41 & 101\kern.45pt\(\pm\)\kern.45pt34 & 100\kern.45pt\(\pm\)\kern.45pt34 & 1.001\kern.45pt\(\pm\)\kern.45pt0.004 & 4/30 \\
+$0.6\times$ LZ & 36.31 & 101\kern.45pt\(\pm\)\kern.45pt34 & 100\kern.45pt\(\pm\)\kern.45pt34 & 1.001\kern.45pt\(\pm\)\kern.45pt0.004 & 4/30 \\
+$0.4\times$ LZ & 24.21 & 101\kern.45pt\(\pm\)\kern.45pt34 & 100\kern.45pt\(\pm\)\kern.45pt34 & 1.001\kern.45pt\(\pm\)\kern.45pt0.004 & 4/30 \\
+$0.2\times$ LZ & 12.10 & 101\kern.45pt\(\pm\)\kern.45pt34 & 79\kern.45pt\(\pm\)\kern.45pt25 & 1.277\kern.45pt\(\pm\)\kern.45pt0.164 & 30/30 \\
+$0.1\times$ LZ & 6.050 & 101\kern.45pt\(\pm\)\kern.45pt34 & 9\kern.45pt\(\pm\)\kern.45pt6 & 15.17\kern.45pt\(\pm\)\kern.45pt10.82 & 30/30 \\
+DoorDash type & 12.82 & 101\kern.45pt\(\pm\)\kern.45pt34 & 63\kern.45pt\(\pm\)\kern.45pt20 & 1.612\kern.45pt\(\pm\)\kern.45pt0.231 & 30/30 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize\emph{Note.} LZ is the price rule of \citet{li2026auction}, $60+2.78\max\{0,r-15\}$ USD with $r$ in miles, multiplied by the factor shown; DoorDash type is $9.75+0.75\max\{0,r-5\}$ USD. Counts are routes summed over drivers; entries are mean $\pm$ sample SD over the 30 inputs. At factor 1.0 the pool sizes and objectives equal those of Table~\ref{tab:atlanta-comparison}. In Panel B, $\kappa=0.45$ and $0.1\times$ LZ, one input has $\Ks=\emptyset$ (every order is served by the fixed fleet) and is excluded from the ratio.\end{minipage}
+\capnote{Pools $R$ and $\Ks$, without and with time windows (Atlanta, $(100,100)$, $B=3$).}
+\end{table}
+
+
+
+\paragraph{Comparison with the greedy mechanism.} \citet{li2026auction} propose a greedy mechanism because exact VCG outcomes may not be obtainable in the required time. We therefore compare two complete pipelines on the same instances. The first generates bundles with LZ and applies their greedy allocation with second-best payments; this mechanism is our implementation of Algorithm~2 in their paper. The second generates $\Ks$ and applies exact winner determination with Clarke payments. Table~\ref{tab:pipeline} reports objective values, total times and allocation-cost gaps for the two pipelines. Table~\ref{tab:atlanta-comparison} already reports LZ under the exact pipeline. With the same LZ bundles, the exact pipeline and the greedy mechanism take similar total times (7.37 s and 7.02 s at $(50,50)$ with $B=1$; 21,765 s and 21,395 s at $(200,200)$ with $B=5$). Bundle generation therefore accounts for most of the time difference in Table~\ref{tab:pipeline}, while the cost gap comes from the greedy allocation.
+
+
+The greedy pipeline has a higher mean allocation cost in all twelve settings, with mean per-instance gaps of 3.290\% to 13.05\%. Across settings, the median per-instance ratio of greedy to VCG total time ranges from 10.1 to 33.7. These ratios compare the complete pipelines, including route or bundle generation. Figure~\ref{fig:atlanta} plots the mean total times for $B=3$ and $B=5$ and the mean cost gaps. For every bundle cap the gap grows with the instance size, and it is largest at $B=3$ in every size.
+
+\begin{figure}[htbp]
+\centering
+\input{figures/pgf_atlanta}
+\caption{Greedy and VCG pipelines on Atlanta instances}
+\label{fig:atlanta}
+\capnote{Data of Table~\ref{tab:pipeline}. (a)~Mean total time of the two pipelines, logarithmic scale. (b)~Mean per-instance gap between the allocation costs of the greedy pipeline and of exact VCG.}
+\end{figure}
+
+\FloatBarrier
+\section{Economic implications}\label{sec:economic-results}
+
+We next consider $(m,n)=(40,40)$ synthetic instances. To measure the benefit of combining driver classes, we compare the true cost with both classes available against the lower cost obtained when only GW or only OD drivers participate, with the fixed-fleet option available in each case. Averaged over the 30 instances (sample SD in parentheses), the cost reduction relative to that better single-class result is 4.3\% (1.5), 7.8\% (1.6) and 13.5\% (2.1) for $a=0.5$, $0.7$ and $0.9$, respectively. The increase is associated with the alignment parameter used to construct the instances; it is not an estimate from observed market behaviour. At $a=0.9$, GWs serve 43.8\% of the orders on average, ODs 41.3\% and FD the remaining 14.8\%; the FD share is 45.8\% and 29.6\% for $a=0.5$ and $0.7$ (Table~\ref{tab:app-shares}).
+
+Allowing up to three orders per route reduces true cost by 14.3\% (2.6) compared with $B=1$. The corresponding reduction for $B=5$ is 17.3\% (2.8); on the same 30 inputs, moving from $B=3$ to $B=5$ reduces true cost by a further 3.6\% (1.7). At $a=0.9$ and $B=3$, the platform's total outlay under Clarke payments, that is, payments to drivers plus fixed-fleet prices, exceeds the optimal total cost by 25.4\% (4.3) on average. This payment overhead is distinct from the cost-minimizing allocation objective. It is the information rent that VCG pays to the winning drivers, so it is a transfer from the platform to drivers rather than a loss of efficiency. Two modelling choices also affect who bears costs. FD is treated as a service with unlimited capacity at posted prices, so congestion or price changes at the backup provider are outside the model (Chapter~\ref{ch:conclusions}). A driver whose value of time exceeds $\thu$ cannot report it, so the platform's choice of $\Theta$ trades a smaller frontier against coverage of drivers' costs.
+
+
+
+\FloatBarrier
+\section{Experiments for Part II}\label{sec:exp-p23}
+
+The sections above study the mechanism of Part~I. This section reports the computational study of the extension of Chapter~\ref{ch:solution} to two private parameters, with Part~I as the reference. The study uses the inputs of Section~\ref{sec:performance}: the same seeds, the same five synthetic cells with 30 inputs each at $a=0.9$ and $B=3$, and the cell $(40,40)$ also at $a=0.5$ and $0.7$. The reference pool is $R$, the Pareto pool of Algorithm~\ref{algo:dom}, and not $\Ks$: the two-dimensional frontier contains the one-dimensional one (Proposition~\ref{p:p2-slices}), so a route outside the pool of Part~I may still have to be kept. The Atlanta instances are not used for Part~II. They have $\kappa=0$ and no time windows, so every bundle has one nondominated route, $L$ and $W$ are proportional, and the two-dimensional frontier has nothing to measure.
+
+The type domain of Part~II is $\Theta^2=\TA\times\TB$ with $\TA=[0.38,0.68]$ USD/km and $\TB=[18,25]$ USD/h (Table~\ref{tab:p2-param}). The convex-hull prefilter of Proposition~\ref{p:p2-hull} then retains a vertex only if the ratio $b/a$ of one of its supporting lines meets $[26.47,65.79]$ km/h, against $[40.00,55.56]$ in Part~I. A report profile draws $(a_i,b_i)$ independently and uniformly from $A\times B$ for every driver; the seed depends only on the input and the profile number, so every pool is solved on the same profiles. The mixed-integer programs, the statistics and the hardware are those of Section~\ref{sec:experimental-setup}. The two-dimensional test was solved as a linear programme with HiGHS, with the positive-margin tolerance $10^{-9}$ of the one-dimensional test. All timings of this section come from one batch on a shared workstation, so only ratios between pools solved in the same batch are meaningful.
+
+\subsection{Part I: the reference}\label{sec:exp-p1}
+
+Part~I needs no new experiment; its results are Sections~\ref{sec:performance}--\ref{sec:economic-results}. Two links are used below. First, the pool of Part~I is the two-dimensional frontier with $a$ fixed at $\kappa$, which we write $\Ksd{1}$, and the two-dimensional frontier of Part~II is $\Ksd{2}$. We recomputed $\Ksd{1}$ with the two-dimensional code and compared it with the pool $\Ks$ saved for Section~\ref{sec:performance}: the two coincide on all 147 inputs for which that pool was saved. Second, the payment overhead of 25.4\% at $a=0.9$ (Section~\ref{sec:economic-results}) is the benchmark for the economic comparison of Part~II.
+
+\subsection{Part II: two private parameters}\label{sec:exp-p2}
+
+\paragraph{Implementation checks.} The worked examples of Chapter~\ref{ch:solution} are reproduced exactly. In Example~\ref{ex:p2} the linear programmes give $-2.36$, $24.52$, $0.9335$, $2.94$ and $-0.764$ for $r_a,\dots,r_e$; $r_c$ attains $0.9335$ at $(a,b)=(0.6051,21.09)$, an interior point; the hull prefilter removes only $r_e$; and the slice $a=0.45$ keeps $\{r_b,r_d\}$ and drops $r_c$. Example~\ref{ex:twin} is also reproduced, and all unit tests pass. On the 30 inputs of $(20,40)$, the linear programme, the linear programme with prefilter and the enumeration of the candidate points of Lemma~\ref{l:planes} decide every route in the same way. We re-evaluated the certificate $(a^*,b^*,t^*)$ of 180 kept and 180 rejected routes at $(20,40)$ in exact rational arithmetic; the signs agree with the decisions, and the largest difference between $t^*$ and the exact margin is $3.4\times10^{-15}$. For Proposition~\ref{p:p2-dom} we checked the pool $R$ of the first five inputs of every cell, in the coordinates $(K,W)$ and in $(L,W)$ with $L=K/\kappa$: on 24 of the 25 inputs no route is dominated in either system. On the remaining input, at $(80,160)$, one route among 5,857,656 is dominated by another route of the same bundle, with $K$ larger by $5.3\times10^{-7}$ and $W$ by $6.1\times10^{-8}$, in both systems; the two Pareto pools therefore still coincide, and such a route cannot enter the frontier because its cost is larger at every $(a,b)>0$.
+
+\paragraph{Pool size.} Table~\ref{tab:p2-pools} reports the pools. On all 210 inputs $\Ksd{1}\subseteq\Ksd{2}$, as Proposition~\ref{p:p2-slices} states, and the frontier $\Ksd{2}$ lies between $\Ksd{1}$ and $R$. At $(40,40)$ and $a=0.9$ it keeps 2.42 thousand routes, against 2.15 thousand in $\Ksd{1}$ and 44.02 thousand in $R$; at $(80,160)$ it keeps 160.48 thousand routes out of 5,070.77 thousand. The routes of $\Ksd{2}\setminus\Ksd{1}$, which are the routes that Part~I would delete although some admissible per-kilometre cost needs them, are a larger share of $\Ksd{2}$ when the alignment is lower: 0.117 of 0.45 thousand at $a=0.5$, against 0.267 of 2.42 thousand at $a=0.9$. The prefilter rejects between 30.8\% and 39.3\% of the routes of $R$ before any linear programme is solved. The optimum of the linear programme of a kept route lies at a corner of the rectangle $A\times B$ for 88.3\% to 93.5\% of the routes of $\Ksd{2}$ in the cells of Table~\ref{tab:app-p2-lp}, on an edge for most of the others, and at an interior point (three planes meeting) for at most 0.1\% of them; over all 6,074,549 certificates, 6,415 are interior points. The cost of the test, with and without the prefilter, is in Appendix~\ref{app:p2-extra}.
+
+\begin{table}[htbp]
+\centering
+\caption{Pool size by setting}\label{tab:p2-pools}
+\footnotesize\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+$(m,n)$ & $a$ & $|R|$ & $|\Ksd{1}|$ & $|\Ksd{2}|$ & $|\Ksd{2}\setminus\Ksd{1}|$ & \shortstack[r]{Hull-\\rejected (\%)} \\\midrule
+(20,40) & 0.9 & 25.92\kern.45pt\(\pm\)\kern.45pt14.14 & 1.21\kern.45pt\(\pm\)\kern.45pt0.97 & 1.35\kern.45pt\(\pm\)\kern.45pt1.09 & 0.144\kern.45pt\(\pm\)\kern.45pt0.132 & 30.8\kern.45pt\(\pm\)\kern.45pt10.1 \\
+(40,40) & 0.9 & 44.02\kern.45pt\(\pm\)\kern.45pt21.37 & 2.15\kern.45pt\(\pm\)\kern.45pt1.15 & 2.42\kern.45pt\(\pm\)\kern.45pt1.30 & 0.267\kern.45pt\(\pm\)\kern.45pt0.159 & 32.7\kern.45pt\(\pm\)\kern.45pt4.1 \\
+(40,40) & 0.7 & 53.67\kern.45pt\(\pm\)\kern.45pt25.32 & 0.79\kern.45pt\(\pm\)\kern.45pt0.35 & 0.95\kern.45pt\(\pm\)\kern.45pt0.41 & 0.157\kern.45pt\(\pm\)\kern.45pt0.071 & 36.6\kern.45pt\(\pm\)\kern.45pt2.1 \\
+(40,40) & 0.5 & 61.46\kern.45pt\(\pm\)\kern.45pt25.85 & 0.34\kern.45pt\(\pm\)\kern.45pt0.11 & 0.45\kern.45pt\(\pm\)\kern.45pt0.15 & 0.117\kern.45pt\(\pm\)\kern.45pt0.040 & 39.3\kern.45pt\(\pm\)\kern.45pt2.4 \\
+(40,80) & 0.9 & 364.35\kern.45pt\(\pm\)\kern.45pt154.79 & 12.54\kern.45pt\(\pm\)\kern.45pt6.28 & 14.32\kern.45pt\(\pm\)\kern.45pt7.14 & 1.784\kern.45pt\(\pm\)\kern.45pt0.933 & 33.8\kern.45pt\(\pm\)\kern.45pt4.0 \\
+(80,80) & 0.9 & 672.79\kern.45pt\(\pm\)\kern.45pt188.14 & 19.34\kern.45pt\(\pm\)\kern.45pt6.96 & 22.51\kern.45pt\(\pm\)\kern.45pt8.09 & 3.171\kern.45pt\(\pm\)\kern.45pt1.233 & 33.4\kern.45pt\(\pm\)\kern.45pt3.6 \\
+(80,160) & 0.9 & 5070.77\kern.45pt\(\pm\)\kern.45pt1736.42 & 136.91\kern.45pt\(\pm\)\kern.45pt40.10 & 160.48\kern.45pt\(\pm\)\kern.45pt46.86 & 23.572\kern.45pt\(\pm\)\kern.45pt7.278 & 32.8\kern.45pt\(\pm\)\kern.45pt3.2 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize\emph{Note.} Pool sizes are in thousands of routes; entries are mean $\pm$ sample SD over the 30 inputs of each setting. The rows with $a=0.9$ at $(20,40)$ to $(80,160)$ have the same $R$ and the same $\Ksd{1}$ as Table~\ref{tab:performance}.\end{minipage}
+\capnote{$B=3$. $R$ is the full pool, $\Ksd{1}$ the frontier of Part~I and $\Ksd{2}$ the frontier of Part~II.}
+\end{table}
+
+\paragraph{Safety with two-dimensional reports.} For each input we drew 10 profiles, 300 per cell, and solved the winner-determination problem and every driver-removal problem on each pool. At $(20,40)$ and $(40,40)$ we compare $\Ksd{2}$ with $R$ (Table~\ref{tab:p2-safety}). The optimal value, every removal value and every payment coincide on all 300 profiles of each cell, with a largest difference of $0$, so Theorem~\ref{t:p2-frontier} is confirmed on these inputs. At $(40,80)$ and $(80,80)$ the pool $R$ is too large to solve, so the table compares $\Ksd{1}$ with $\Ksd{2}$; this measures the damage done by the pool of Part~I, but it does not test the safety of $\Ksd{2}$ itself, which is tested only in the first two cells. The pool of Part~I is not safe when the per-kilometre cost is private: at $(40,80)$ and at $(80,80)$ it gives a higher optimal cost in 3 of 300 profiles each, the optimal allocation uses a route of $\Ksd{2}\setminus\Ksd{1}$ in exactly these profiles, and the mean cost increase on them is 0.04\% and 0.01\%. The payment of some driver on $\Ksd{1}$ differs from the one on the reference pool in 8 and 5 profiles of these two cells, and in 1 and 2 profiles at $(20,40)$ and $(40,40)$, where the optimal cost does not change. The loss is small in value, but it is the loss that Example~\ref{ex:p2} predicts.
+
+\begin{table}[htbp]
+\centering
+\caption{Safety audit with two-dimensional reports}\label{tab:p2-safety}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}lrl*{5}{>{\centering\arraybackslash}X}@{}}
+\toprule
+$(m,n)$ & Profiles & Reference & Max $|\Delta V|$, $\Ksd{2}$ & Max $|\Delta p|$, $\Ksd{2}$ & Profiles with $V(\Ksd{1})>V$ & Mean cost increase (\%) & Profiles using $\Ksd{2}\setminus\Ksd{1}$ \\\midrule
+(20,40) & 300 & $R$ & 0.0e+00 & 0.0e+00 & 0 & -- & 0 \\
+(40,40) & 300 & $R$ & 0.0e+00 & 0.0e+00 & 0 & -- & 0 \\
+(40,80) & 300 & $\Ksd{2}$ & -- & -- & 3 & 0.04 & 3 \\
+(80,80) & 300 & $\Ksd{2}$ & -- & -- & 3 & 0.01 & 3 \\
+\bottomrule
+\end{tabularx}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize\emph{Note.} $V$ is the optimal cost on the reference pool and $\Delta V$, $\Delta p$ are differences from it; -- means that the quantity is not defined because the reference is $\Ksd{2}$ itself. The mean cost increase is taken over the profiles with $V(\Ksd{1})>V+10^{-6}$. No run ended with a timeout or a solver error.\end{minipage}
+\capnote{10 profiles per input.}
+\end{table}
+
+\paragraph{Post-bid time.} Table~\ref{tab:p2-time} reports the post-bid time on the same profiles. At $(20,40)$ and $(40,40)$ solving on $\Ksd{2}$ is 13.86 and 10.80 times faster than on $R$ (mean per-input ratios). Solving on $\Ksd{2}$ takes 1.13 to 1.18 times as long as on $\Ksd{1}$, the price of the larger pool, and it is the pool that is safe. All paired comparisons are significant at the 1\% level after Holm adjustment. At $(20,40)$ and $(40,40)$, where all three pools were solved, the time on $\Ksd{2}$ lies between that on $\Ksd{1}$ and that on $R$. Figure~\ref{fig:p2-pools} shows the pools of Table~\ref{tab:p2-pools} and the times of Table~\ref{tab:p2-time}: on a logarithmic scale the two frontiers are close to each other and far below $R$.
+
+\begin{figure}[htbp]
+\centering
+\input{figures/pgf_p2_pools}
+\caption{Pools and post-bid times of Part~II}
+\label{fig:p2-pools}
+\capnote{Logarithmic scale. (a)~Mean pool size at $a=0.9$ (Table~\ref{tab:p2-pools}). (b)~Mean post-bid time with two-dimensional reports (Table~\ref{tab:p2-time}); $R$ was solved only at the two smaller cells.}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Post-bid time (s) with two-dimensional reports.}\label{tab:p2-time}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+$(m,n)$ & $R$ & $\Ksd{1}$ & $\Ksd{2}$ & $R/\Ksd{2}$ & $\Ksd{2}/\Ksd{1}$ \\\midrule
+(20,40) & 60.11\kern.45pt\(\pm\)\kern.45pt38.23 & 3.80\kern.45pt\(\pm\)\kern.45pt2.12 & 4.38\kern.45pt\(\pm\)\kern.45pt2.62 & 13.86\kern.45pt\(\pm\)\kern.45pt6.94 & 1.131\kern.45pt\(\pm\)\kern.45pt0.097 \\
+(40,40) & 119.04\kern.45pt\(\pm\)\kern.45pt70.23 & 9.72\kern.45pt\(\pm\)\kern.45pt5.15 & 11.47\kern.45pt\(\pm\)\kern.45pt6.47 & 10.80\kern.45pt\(\pm\)\kern.45pt5.53 & 1.173\kern.45pt\(\pm\)\kern.45pt0.113 \\
+(40,80) & -- & 127.50\kern.45pt\(\pm\)\kern.45pt99.37 & 145.04\kern.45pt\(\pm\)\kern.45pt110.90 & -- & 1.150\kern.45pt\(\pm\)\kern.45pt0.060 \\
+(80,80) & -- & 218.20\kern.45pt\(\pm\)\kern.45pt101.52 & 255.07\kern.45pt\(\pm\)\kern.45pt111.65 & -- & 1.182\kern.45pt\(\pm\)\kern.45pt0.066 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\begin{minipage}{\linewidth}\footnotesize\emph{Note.} Mean $\pm$ sample SD over the 30 inputs of each cell, each input being the mean over its 10 profiles; time is winner determination plus all removals. The ratios are means of per-input ratios. -- marks the cells where $R$ was not solved. The times of the pools of one row come from the same batch; times of different rows are not comparable, and the times in Table~\ref{tab:performance}, from other batches, differ.\end{minipage}
+\end{table}
+
+\paragraph{Economic consequences.} With two private parameters and truthful reports, at $(40,40)$ and pool $\Ksd{2}$, the payment overhead (payments plus fixed-fleet prices over the optimal cost, minus one) is 9.3\%, 15.0\% and 24.9\% at $a=0.5$, $0.7$ and $0.9$ (Table~\ref{tab:app-p2-econ}). At $a=0.9$ it is close to the 25.4\% of Part~I. The fixed fleet serves 48.3\%, 32.9\% and 16.3\% of the orders at the three alignment levels, so the overhead rises as the share of the fixed fleet falls.
+
+\FloatBarrier
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{Pool reduction and its sources.} On the mixed instances, label dominance and the local frontier act in sequence (Table~\ref{tab:performance}). Label dominance removes alternatives that are worse in both distance and time within a bundle, reducing the mean pool at $(40,40)$ from 693,964 routes in $F$ to 44,018 in $R$. The frontier then compares a route with smaller routes of the same driver completed by the fixed fleet and keeps 2,150 routes. The post-bid time follows the pool size: the mean per-instance ratio of post-bid time on $R$ to that on $\Ks$ is 13.36 at $(40,80)$, 15.25 at $(80,80)$ and 14.44 at $(80,160)$. These observations agree with Theorem~\ref{t:frontier}: the frontier changes neither the optimal values nor, in the audited runs, the allocations and payments.
+
+\paragraph{When the frontier helps.} The frontier is a comparison with the fixed fleet, so it can only act when the fixed fleet is a real competitor of the drivers. Remark~\ref{rem:monotone} predicts that the frontier shrinks when the fixed fleet becomes cheaper, and Table~\ref{tab:fd-sweep} confirms this on the Atlanta inputs with time windows: at the price of \citet{li2026auction}, $\Ks$ and $R$ almost coincide, while at the DoorDash-type price the frontier keeps 63 of about 101 routes with $\kappa=0.45$. Lower alignment has the same effect on the synthetic instances (Table~\ref{tab:app-alignment}), because more orders are then out of reach of the occasional drivers and are served most cheaply by the fixed fleet. On the Atlanta instances without time windows, every bundle has a single nondominated route and the fixed-fleet price is high, so the speedup there comes from route generation with label dominance.
+
+\paragraph{Exact VCG against the greedy mechanism.} Table~\ref{tab:pipeline} shows that exact winner determination with Clarke payments on $\Ks$ is not only cheaper in allocation cost than the greedy mechanism with LZ bundles but also faster end to end, because bundle generation dominates the running time of LZ. The exact mechanism therefore does not need to be traded for speed on these instances.
+
+\paragraph{Part~II.} Section~\ref{sec:exp-p23} tests the extension on the same inputs. Route generation and the pools $F$ and $R$ are the same with two private parameters (Proposition~\ref{p:p2-dom}); only the frontier test changes, from a scan of breakpoints to a three-variable linear programme per route. The frontier can only grow (Proposition~\ref{p:p2-slices}), and it grows little: at $(40,40)$ and $a=0.9$ the two-dimensional frontier keeps 2.42 thousand routes, against 2.15 thousand for Part~I and 44.02 thousand in $R$ (Table~\ref{tab:p2-pools}). Its post-bid time is 1.13 to 1.18 times that of the frontier of Part~I and 13.86 and 10.80 times shorter than that of $R$ at $(20,40)$ and $(40,40)$ (Table~\ref{tab:p2-time}). The extra routes matter: pruning with the pool of Part~I, which is safe for a fixed cost per kilometre, gave a higher optimal cost in 3 of 300 profiles at each of $(40,80)$ and $(80,80)$ when the cost per kilometre was private (Table~\ref{tab:p2-safety}), although the mean loss on these profiles is only 0.04\% and 0.01\% of the cost.

@@ -1,0 +1,46 @@
+\chapter{CONCLUSIONS AND RECOMMENDATIONS}
+\label{ch:conclusions}
+
+\section{Conclusions}
+This thesis developed a static procurement model for a platform that
+combines gigworkers, occasional drivers and a fixed-fleet alternative.
+Its route-based formulation accounts for pickup--delivery precedence,
+time windows and driver-specific terminal conditions. The proposed
+construction uses public information to generate a fixed range before
+reports are collected, then solves the allocation and driver-removal
+problems to obtain Clarke-pivot payments.
+
+Same-state label dominance preserves a no-worse continuation for the
+same bundle. The local frontier further removes routes that are never
+strictly preferable to a local substitute completed by the fixed fleet.
+The proofs preserve both the main and driver-removal optimal values.
+Truthfulness follows from exact VCG on the fixed range; comparison of
+individual full-pool and reduced-pool payments also requires a common
+allocation under appropriate tie-breaking.
+
+The experiments show that joint allocation and local pruning can be
+useful in the tested profiles, but their magnitude varies considerably.
+The 15-order, $(3,3)$ cell at target 0.90 illustrates the potential
+benefit of jointly using both driver groups; other target levels include
+instances in which the fixed fleet serves all orders. The scale study
+also indicates the practical cost of increasing the bundle cap.
+
+\section{Limitations}
+Only the time-cost rate is private. Locations, time windows, detour
+limits and travel conditions are assumed public and deterministic.
+The FD option is an additive per-order backup rather than an explicitly
+scheduled fleet. The empirical instances are synthetic, and the alignment
+targets change multiple aspects of their generation. Finite computational
+checks, numerical tolerances, specific tie behavior and limited scale
+ranges restrict the empirical conclusions. The local minimality
+converse uses an abstract route-pool class and must not be generalized
+without further argument to every physical delivery network.
+
+\section{Further work}
+Future work can study stochastic travel and availability, multiple
+private attributes, dynamic arrivals and capacity-constrained fixed
+fleets. Additional experiments can evaluate alternative outside-option
+prices and network geometries, and develop scalable exact methods for
+the allocation and removal problems. Any implementation that changes the
+fixed range or uses approximate optimization should re-examine its
+incentive and payment guarantees.

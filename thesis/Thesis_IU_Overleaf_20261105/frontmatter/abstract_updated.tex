@@ -1,0 +1,42 @@
+\frontchapter{Abstract}
+Last-mile delivery platforms must coordinate scarce delivery capacity while
+accounting for drivers' private costs. This thesis studies a static procurement
+auction that combines gigworkers, occasional drivers and a fixed-fleet
+outside option. Gigworkers operate within an availability period, whereas
+occasional drivers make deliveries during a personal trip subject to a detour
+limit. Each driver's private information is a time-cost rate; route geometry,
+time windows and other routing inputs are public. The platform constructs
+feasible delivery routes before collecting reports and solves an exact
+winner-determination problem, followed by Clarke-pivot payments.
+
+The proposed method, HICA-S, combines forward labeling, same-bundle Pareto
+filtering and a local frontier that compares a route with subset routes
+completed by the fixed fleet. Since the report is unknown during route
+generation, candidate routes are represented by their distance-cost and
+time coefficients. The thesis presents proofs for subset closure, safe
+label dominance, preservation of the winner-determination and
+driver-removal values, and in-loop construction of the frontier. These
+results distinguish the incentive guarantee of VCG on a fixed,
+report-independent range from the separate preservation of full-pool
+outcomes. Identical payments across pools additionally require compatible
+tie-breaking or a unique optimal allocation.
+
+Computational experiments use synthetic instances under a documented
+parameter profile. In the core experiments the route-pool comparison
+contains 600 instances, and five alignment targets are considered in the
+joint-allocation analysis. For the illustrated 15-order, three-gigworker,
+three-occasional-driver cell at the highest target alignment, joint
+allocation reduces mean procurement cost by approximately 11.2\% relative
+to gigworkers alone and 18.0\% relative to occasional drivers alone.
+These figures are specific to that generated cell. The scale experiments
+show that the number of label extensions increases with instance size and
+the bundle cap; they do not establish a general runtime exponent. Additional
+finite deviation and range-stability checks provide empirical validation
+but do not replace the theoretical arguments.
+
+The findings support the use of a publicly constructed fixed route range
+for exact auction allocation while highlighting sensitivity to input
+generation, outside-option prices and computational scale.
+
+\noindent\textbf{Keywords:} crowdshipping; combinatorial auction; VCG;
+pickup and delivery; route pruning.

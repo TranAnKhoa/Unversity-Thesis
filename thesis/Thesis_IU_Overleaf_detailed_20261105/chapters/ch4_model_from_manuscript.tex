@@ -1,0 +1,253 @@
+\section{Problem setting and preliminaries}
+\label{sec:preliminaries}
+
+\subsection{Auction environment}
+
+We consider a static crowdshipping setting in which a platform procures
+delivery services from strategic drivers for a finite set $O$ of orders. The strategic drivers
+include two disjoint sets: gigworkers (GW), $\mathcal G$, and occasional
+drivers (OD), $\mathcal D$, with $N=\mathcal G\cup\mathcal D$.
+As in \cite{li2026auction}, an OD incorporates deliveries into a personal
+trip toward a pre-committed destination, subject to a detour-time budget.
+We additionally consider GWs, who perform deliveries during their
+availability periods without a pre-committed personal destination
+\cite{luy2024workforce}.
+Each driver can be assigned at most one route serving at most $B$ orders.
+Orders not assigned to strategic drivers are served by a fixed-fleet
+outside option (FD).
+
+\begin{table}[H]
+\centering
+\caption{Main notation.}
+\label{tab:psp_notation}
+\small
+\begin{tabular}{@{}p{0.27\linewidth}p{0.66\linewidth}@{}}
+\toprule
+Symbol & Meaning\\
+\midrule
+$O$, $N$ & Sets of orders and strategic drivers\\
+$\mathcal G$, $\mathcal D$ & Sets of gigworkers and occasional drivers\\
+$B$ & Maximum number of orders per route\\
+$q_o$, $q(A)$ & FD price per order and total FD cost for a set $A$\\
+$\Theta$ & Admissible interval for reported time-cost rates\\
+$\theta_i$ & True time-cost rate of driver $i$ (currency/hour)\\
+$b_i$ & Reported time-cost rate of driver $i$ (currency/hour)\\
+$F_i$, $R_i$ & Feasible route pool and same-bundle Pareto route pool\\
+$S_r$ & Set of orders served by route $r$\\
+$K_r$, $W_r$ & Public distance-related cost and delivery-related time (hours) of route $r$\\
+$c_r(b_i)$ & Reported total cost of route $r$ for driver $i$\\
+$\mathbf0_i$ & Idle option of driver $i$\\
+$\mathcal A(R)$ & Set of feasible allocations\\
+$V(R;b)$, $V_{-i}(R;b_{-i})$ & Optimal procurement costs with all drivers and without driver $i$\\
+$p_i$ & Payment to driver $i$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The FD option is always available at public per-order prices
+$q_o\ge0$, analogous to the fixed-price backup option in
+\cite{li2026auction}. Its cost is additive:
+\begin{equation}
+q(A):=\sum_{o\in A}q_o
+\quad\text{for any set of orders } A\subseteq O.
+\label{eq:psp_fd}
+\end{equation}
+The FD service is modeled as a delivery option available for each order
+at a given price; its vehicle routing and fleet scheduling decisions
+are outside the scope of the model.
+
+Before bidding, the platform announces an admissible interval for reported time-cost rates
+$\Theta=[\underline\theta,\overline\theta]$, where
+$0\le\underline\theta<\overline\theta$.
+Driver $i\in N$ has a private time-cost rate (value of time)
+$\theta_i\in\Theta$, expressed in currency per hour, and reports
+$b_i\in\Theta$. The reported rate is used to construct route costs,
+as in the VOT-based bid construction of \cite{li2026auction}.
+Origins, travel data, time windows, OD destinations, detour limits,
+and distance-cost coefficients are public and fixed before bidding.
+Only the value of time is private; this single-parameter assumption
+defines the scope of the incentive analysis.
+
+\subsection{Feasible routes and route costs}
+
+Each order $o\in O$ has a pickup stop $p_o$ and a delivery stop $d_o$.
+Let $d(u,v)$ and $\tau(u,v)$ denote travel distance in kilometres
+and travel time in minutes between locations $u$ and $v$.
+Both are nonnegative and satisfy the triangle inequality.
+Each stop $v$ has a service-start time window $[e_v,l_v]$
+and a nonnegative service duration $s_v$.
+
+Driver $i$ departs from origin $v_{0i}$ at the fixed departure time
+$t_{0i}$. A route of driver $i$ is a sequence of stops
+$v_0,v_1,\ldots,v_m$, with $v_0=v_{0i}$. Each selected order is picked up and delivered exactly once,
+with pickup preceding delivery, as in pickup-and-delivery routing
+with time windows \cite{dumas1991pickup}.
+The route follows the earliest feasible schedule: service at stop
+$v_k$ starts at $a_k$ and ends at $t_k$, where
+\begin{equation}
+a_k=\max\{e_{v_k},\,t_{k-1}+\tau(v_{k-1},v_k)\},
+\qquad
+t_k=a_k+s_{v_k},
+\qquad
+t_0=t_{0i},
+\quad k=1,\ldots,m.
+\label{eq:psp_clock}
+\end{equation}
+Feasibility requires $a_k\le l_{v_k}$ at every stop and at most $B$
+served orders.
+A GW route ends after service at its final delivery stop and must
+finish by the availability deadline $\bar t_i$.
+An OD route additionally ends at the personal destination $h_i$,
+with arrival no later than
+$t_{0i}+\tau(v_{0i},h_i)+\delta_i$, where $\delta_i\ge0$
+is the public detour-time allowance in minutes.
+
+Let $F_i$ be the finite set of feasible nonempty routes of driver $i$.
+For $r\in F_i$, let $S_r\subseteq O$ be its served bundle, and let
+$L_i(r)$ and $T_i(r)$ denote its total travelled distance and terminal
+time, respectively. For a GW, the route ends upon completion of service
+at the last delivery stop. For an OD, the route continues to the personal
+destination $h_i$; thus, $L_i(r)$ includes this final leg and $T_i(r)$
+is the arrival time at $h_i$.
+Given the common public distance-cost coefficient $\kappa\ge0$
+(cost per kilometre), define
+\begin{equation}
+\begin{aligned}
+K_r&=
+\begin{cases}
+\kappa L_i(r), & i\in\mathcal G,\\
+\kappa\bigl(L_i(r)-d(v_{0i},h_i)\bigr), & i\in\mathcal D,
+\end{cases}\\[2pt]
+W_r&=
+\begin{cases}
+\bigl(T_i(r)-t_{0i}\bigr)/60, & i\in\mathcal G,\\
+\bigl(T_i(r)-t_{0i}-\tau(v_{0i},h_i)\bigr)/60,
+& i\in\mathcal D.
+\end{cases}
+\end{aligned}
+\label{eq:psp_pair}
+\end{equation}
+Here, $K_r$ is the distance cost and $W_r$ is the time charged
+to deliveries, expressed in hours. For an OD, $L_i(r)-d(v_{0i},h_i)$ is the additional distance
+travelled beyond the direct personal trip, and $W_r$ is the additional
+time spent on deliveries. The triangle inequalities and
+nonnegative service and waiting times ensure $K_r,W_r\ge0$.
+We define the reported route cost as
+\begin{equation}
+c_r(b_i):=K_r+b_iW_r,
+\label{eq:psp_cost}
+\end{equation}
+and its true cost is $c_r(\theta_i)$.
+The idle option $\mathbf0_i$ has
+$S_{\mathbf0_i}=\varnothing$,
+$K_{\mathbf0_i}=W_{\mathbf0_i}=0$, and
+$c_{\mathbf0_i}(b_i)=0$ for every $b_i\in\Theta$.
+
+Within each fixed bundle, we apply bicriterion Pareto dominance
+\citep{ehrgott2005multicriteria}: route $r'$ dominates route $r$
+if $K_{r'}\leq K_r$ and $W_{r'}\leq W_r$, with at least one strict
+inequality. Define $R_i\subseteq F_i$ by retaining one representative
+of every distinct nondominated coefficient pair within each bundle.
+Representatives are chosen independently of reports.
+Thus, $R_i$ is a mathematical route pool, irrespective of how
+an algorithm constructs it.
+
+\subsection{Winner determination and payments}
+
+For the pool family $R=(R_i)_{i\in N}$, an allocation
+$\rho=(\rho_i)_{i\in N}$ selects
+$\rho_i\in R_i\cup\{\mathbf0_i\}$ for each driver, with pairwise
+disjoint served bundles. Remaining orders are assigned to FD.
+Let $\mathcal A(R)$ be the set of these allocations.
+At the report profile $b=(b_i)_{i\in N}\in\Theta^N$,
+the winner-determination problem (WDP) has optimal value
+\begin{equation}
+V(R;b):=
+\min_{\rho\in\mathcal A(R)}
+\left\{
+\sum_{i\in N}c_{\rho_i}(b_i)
++
+q\!\left(O\setminus\bigcup_{i\in N}S_{\rho_i}\right)
+\right\}.
+\label{eq:psp_wdp}
+\end{equation}
+This route-bundle procurement formulation is related to
+\cite{li2026auction}. The all-idle allocation guarantees feasibility.
+
+For driver $i$, write $b_{-i}=(b_j)_{j\ne i}$ and let
+$V_{-i}(R;b_{-i})$ be the optimal procurement cost with driver $i$
+excluded and all other route pools unchanged.
+If $\rho^*$ is a selected optimal allocation, the Clarke-pivot
+payment to driver $i$ is
+\begin{equation}
+p_i:=
+c_{\rho_i^*}(b_i)
++V_{-i}(R;b_{-i})-V(R;b),
+\label{eq:psp_pay}
+\end{equation}
+following the VCG principle
+\cite{nisan2007agt}.
+
+Drivers have quasi-linear utility
+$u_i=p_i-c_{\rho_i^*}(\theta_i)$, with the idle cost normalized to zero.
+On a route pool fixed independently of reports, exact winner
+determination and exact driver-removal values yield dominant-strategy
+truthfulness and individual rationality
+\cite{nisan2007computationally}.
+For fixed $b_{-i}$, the Clarke-pivot rule makes driver $i$'s utility equal to the cost without $i$ minus the cost of the selected allocation, evaluated using $i$'s true cost and the other drivers' reports.
+Truthful reporting minimizes that cost over the fixed allocation
+range, and the option of leaving driver $i$ idle ensures
+nonnegative truthful utility.
+This is the standard maximal-in-range argument.
+Whether pruning preserves the full-pool allocation and payments
+is a separate question addressed below, including the required
+tie-breaking conditions.
+
+\subsection{Route properties}
+
+The following properties support the subsequent pruning analysis.
+
+\begin{proposition}[Subset closure and Pareto representatives]
+\label{prop:psp_struct}
+For every driver $i\in N$:
+\begin{enumerate}
+\item\label{prop:psp_sub}
+For every $r\in F_i$ and every nonempty $T\subseteq S_r$,
+there exists $\hat r\in F_i$ with $S_{\hat r}=T$ and
+\[
+K_{\hat r}\le K_r,
+\qquad
+W_{\hat r}\le W_r.
+\]
+
+\item\label{prop:psp_pareto}
+For every $r\in F_i$, there exists $\bar r\in R_i$ with
+$S_{\bar r}=S_r$ and
+\[
+K_{\bar r}\le K_r,
+\qquad
+W_{\bar r}\le W_r.
+\]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For \ref{prop:psp_sub}, delete the pickup and delivery stops of
+orders outside $T$ and recompute the earliest schedule.
+Precedence is preserved.
+By the distance triangle inequality, shortcuts do not increase
+route length. By the travel-time triangle inequality and the
+monotonicity of the recursion in \eqref{eq:psp_clock}, service at
+each retained stop ends no later than before.
+Waiting accommodates early arrivals, so all retained time windows
+and the terminal deadline remain feasible.
+Consequently, neither $K$ nor $W$ increases.
+
+For \ref{prop:psp_pareto}, consider the nonempty finite set of
+coefficient pairs of routes serving $S_r$ that are bounded
+componentwise by $(K_r,W_r)$.
+A minimal pair in this set is also nondominated among all routes
+serving $S_r$, and its representative belongs to $R_i$.
+\end{proof}
+
+

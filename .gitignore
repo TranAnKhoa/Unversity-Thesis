@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.aux
+*.fdb_latexmk
+*.fls
+*.lof
+*.lot
+*.out
+*.synctex.gz
+*.toc
+*.blg
+/thesis/**/main.log
+/thesis/**/compile_console.log
+/thesis/Thesis Registration form 2023 - Tran An Khoa.docx
+/thesis/word_20261105/Tran An Khoa - IELSIU23040 - Pham Nhat Tan.docx

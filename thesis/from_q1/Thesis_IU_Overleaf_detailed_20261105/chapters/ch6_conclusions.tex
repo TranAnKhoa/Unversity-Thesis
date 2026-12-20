@@ -1,0 +1,39 @@
+% =====================================================================
+\chapter{CONCLUSIONS AND RECOMMENDATIONS}
+\label{ch:conclusions}\label{sec:conclusion}
+% =====================================================================
+
+\section{Conclusions}
+
+This thesis studied a static procurement auction in which a delivery platform assigns orders to gigworkers, occasional drivers or a fixed-price backup fleet, and pays the drivers by the Vickrey--Clarke--Groves rule. Exact VCG keeps truthful reporting a dominant strategy only if the set of routes is fixed before bidding and every allocation and driver-removal problem is solved exactly. The thesis asked how far that set can be reduced before bidding, using only each driver's own data and the public fixed-fleet prices, without changing any of these optimal values. The answer is given in three parts.
+
+\paragraph{Part I: one private parameter.} When the value of time is a driver's only private parameter, the cost of a route is a line in the report. Route generation with label dominance (Algorithm~\ref{algo:dom}) keeps, for every bundle, all routes with nondominated distance and time and preserves every optimal value (Proposition~\ref{p:dom}). The local frontier keeps a route if, for some admissible report, it is strictly cheaper than every smaller route of the same driver completed by the fixed fleet. Pruning to the frontier is safe, every frontier route without a tie route is needed in some market, and no safe local rule can keep a smaller pool (Theorem~\ref{t:frontier}); with tie routes, the smallest pool is characterised exactly (Theorem~\ref{t:app-ties}). The frontier can nevertheless contain a number of routes that grows as $n^B$ and is useless in the given market (Theorem~\ref{t:app-pol}), which is the price of using local information only.
+
+\paragraph{Part II: two private parameters.} When each driver also has a private cost per kilometre, with a domain of 0.38 to 0.68 USD/km taken from the 2026 AAA driving-cost study, exact VCG remains truthful while single-parameter shortcuts no longer apply. Route generation is unchanged, the frontier test becomes a linear programme in three variables whose optimum lies at a corner, an edge point or a point where three substitute planes meet, and safety, indispensability and minimality hold as before (Theorem~\ref{t:p2-frontier}). The two-dimensional frontier is the union of the one-dimensional frontiers over all per-kilometre costs, so it contains the frontier of Part~I, and pruning with Part~I at a fixed cost per kilometre is unsafe when that cost is private (Example~\ref{ex:p2}). Only routes whose pairs are supported on the lower convex hull of their bundle can be on the frontier (Proposition~\ref{p:p2-hull}).
+
+\paragraph{Part III: domains that are not closed.} The frontier theory needs a convex report domain with a nonempty interior, but not a closed or bounded one (Theorem~\ref{t:p3-convex}). Open and closed intervals give the same pool, and an unbounded domain gives a finite pool computed by the same test (Propositions~\ref{p:p3-closure} and~\ref{p:p3-unbounded}). On finite or degenerate domains the frontier can be unsafe, but a lexicographic version is safe for every domain and keeps at most one route per bundle and type on a finite domain (Theorem~\ref{t:p3-lex}).
+
+\paragraph{Computational results.} On synthetic pickup-and-delivery instances with time windows, label dominance and the frontier reduce the mean pool at $(40,40)$ from 693,964 routes to 44,018 and then to 2,150, and the frontier shortens post-bid time on $R$ by mean per-instance factors of 13.36 to 15.25 in the three larger cells (Table~\ref{tab:performance}). On the reconstructed Atlanta instances, the complete pipeline with exact VCG has median paired speedups of 10.1 to 33.7 over our implementation of the greedy pipeline of \citet{li2026auction}, whose allocations cost 3.29\% to 13.05\% more on average (Table~\ref{tab:pipeline}). Combining both driver classes lowers the true cost by 4.3\%, 7.8\% and 13.5\% at low, medium and high alignment, and allowing up to three orders per route lowers it by 14.3\% (Section~\ref{sec:economic-results}).
+
+\section{Implications for Delivery Platforms}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item A platform can run exact VCG on realistic instances if the route pool is built with label dominance and pruned to the local frontier before bidding; pruning does not change any optimal value.
+\item The benefit of the frontier depends on the fixed-fleet price: pruning is strongest when the backup fleet is a real competitor of the drivers (Table~\ref{tab:fd-sweep}).
+\item If drivers' per-kilometre costs differ, the platform should either collect them as a second report and use the two-dimensional test of Algorithm~\ref{algo:frontier2d}, or accept that the pool of Part~I may delete routes that some drivers need.
+\item An upper cap on reports is not needed to keep the pool finite (Proposition~\ref{p:p3-unbounded}); if drivers choose from a finite menu of types, the lexicographic frontier keeps at most one route per bundle and type.
+\end{itemize}
+
+\section{Limitations}
+
+The private information is limited to cost parameters; locations, time windows, detour limits and travel times are public and deterministic, and occasional drivers' destinations and detour budgets are assumed public or committed. The fixed fleet is an additive per-order option without capacity. The synthetic instances are generated, and the alignment parameter changes several aspects of the generated geography at once. The minimality results are stated over an abstract class of route pools that need not arise from a road network. Parts~II and~III are theoretical: the two-dimensional frontier and the results on report domains have not been tested numerically in this thesis. Numerical results are subject to solver tolerances, and the timing results depend on the hardware described in Chapter~\ref{ch:results}.
+
+\section{Recommendations for Future Research}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \emph{Shared fixed-fleet capacity.} When backup deliveries share limited capacity, the fixed-fleet cost is no longer additive and the substitute argument of the frontier must be revised.
+\item \emph{Computational study of Part~II.} Implementing Algorithm~\ref{algo:frontier2d} would measure how much the frontier grows when per-kilometre costs are private, and whether the convex-hull prefilter of Proposition~\ref{p:p2-hull} removes most routes before any linear programme is solved.
+\item \emph{More private information.} Occasional drivers' destinations and detour budgets could become private, as in the reported feasibility parameters of \citet{li2026auction}; the feasibility of routes, not only their costs, would then depend on reports.
+\item \emph{Scalable mechanisms.} For larger markets, mechanisms that keep most economic properties, for example approximate truthfulness, while avoiding very large exact pools are a natural next step.
+\item \emph{Dynamic and stochastic settings.} Orders and drivers that arrive over time, and uncertain travel times, require a mechanism that re-solves in rolling horizons and an incentive analysis across periods.
+\end{itemize}

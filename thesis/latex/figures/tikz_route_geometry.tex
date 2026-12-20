@@ -1,0 +1,40 @@
+% Route of a gigworker and of an occasional driver, and the definition of (K_r, W_r).
+\begin{tikzpicture}[
+  font=\small, >={Stealth[length=1.8mm]},
+  st/.style={circle, draw=black!80, fill=white, minimum size=5.6mm, inner sep=0pt},
+  org/.style={rectangle, draw=black!80, fill=gray!20, minimum size=5mm, inner sep=0pt},
+  rt/.style={->, line width=0.9pt, draw=blue!65!black},
+  rtod/.style={rt, draw=orange!90!black},
+  dir/.style={->, dashed, line width=0.7pt, draw=black!55}
+]
+% ---------------- (a) gigworker
+\begin{scope}
+  \node[org] (v0) at (0,0) {$v_0$};
+  \node[st] (p1) at (1.6,1.1) {$p_1$};
+  \node[st] (p2) at (3.2,1.6) {$p_2$};
+  \node[st] (d1) at (4.6,0.6) {$d_1$};
+  \node[st] (d2) at (5.6,1.9) {$d_2$};
+  \draw[rt] (v0)--(p1); \draw[rt] (p1)--(p2); \draw[rt] (p2)--(d1); \draw[rt] (d1)--(d2);
+  \node[font=\footnotesize, align=left, anchor=north west] at (-0.2,-0.5)
+   {Route ends at the last delivery.\\
+    $L_i(r)$ = length of the blue path\\
+    $K_r=\kappa L_i(r)$, \quad $W_r=(T_i(r)-t_{0i})/60$\\
+    $T_i(r)\le\bar t_i$ (availability deadline)};
+  \node at (2.8,-3.4) {(a) Gigworker $i\in\mathcal G$};
+\end{scope}
+% ---------------- (b) occasional driver
+\begin{scope}[xshift=78mm]
+  \node[org] (v0) at (0,0) {$v_0$};
+  \node[org] (h) at (5.8,0) {$h_i$};
+  \node[st] (p1) at (1.5,1.2) {$p_1$};
+  \node[st] (d1) at (3.9,1.4) {$d_1$};
+  \draw[dir] (v0)--node[below, font=\footnotesize]{direct trip $d(v_0,h_i)$, $\tau(v_0,h_i)$}(h);
+  \draw[rtod] (v0)--(p1); \draw[rtod] (p1)--(d1); \draw[rtod] (d1)--(h);
+  \node[font=\footnotesize, align=left, anchor=north west] at (-0.2,-0.5)
+   {Route continues to the destination $h_i$.\\
+    $K_r=\kappa\bigl(L_i(r)-d(v_0,h_i)\bigr)$ (detour distance)\\
+    $W_r=\bigl(T_i(r)-t_{0i}-\tau(v_0,h_i)\bigr)/60$ (detour time)\\
+    $T_i(r)\le t_{0i}+\tau(v_0,h_i)+\delta_i$ (detour limit)};
+  \node at (2.9,-3.4) {(b) Occasional driver $i\in\mathcal D$};
+\end{scope}
+\end{tikzpicture}

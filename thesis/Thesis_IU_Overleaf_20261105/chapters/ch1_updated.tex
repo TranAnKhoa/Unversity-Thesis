@@ -1,0 +1,69 @@
+\chapter{INTRODUCTION}
+\label{ch:intro}
+
+\section{Background and motivation}
+Last-mile delivery requires the assignment of orders to drivers whose
+availability, travel patterns and costs differ. Crowdshipping adds
+independent drivers to the delivery resources available to a platform.
+Some drivers work explicitly as gigworkers, while occasional drivers can
+carry parcels along trips they already intend to make. These resources can
+complement a contracted fleet, but their value depends on where and when
+orders and drivers are available \citep{alnaggar2021crowdsourced,
+archetti2016vrpod}.
+
+Assigning orders separately can overlook savings from combining deliveries
+on a feasible route. Conversely, combining orders without checking pickup
+precedence, time windows and destination deadlines can lead to an
+infeasible plan. A platform must also decide how to compensate drivers.
+When drivers know their time costs privately, a low reported cost need not
+equal the true cost. A route selection method and its payment rule must
+therefore be considered together.
+
+This thesis studies a static, single-parameter procurement setting. A
+driver's private information is the monetary value of one hour; route
+locations, distance costs and timing constraints are public. A
+report-independent route range permits exact VCG allocation and
+Clarke-pivot payments \citep{nisan2007computationally}. However, generating
+every feasible route may be costly. The central methodological question is
+how much of the route pool can be removed while preserving the relevant
+optimization values.
+
+\section{Objectives and research questions}
+The objective is to develop and evaluate an exact auction framework for a
+hybrid delivery workforce. The numerical study addresses five questions:
+\begin{enumerate}
+\item How does joint allocation compare with using one driver group or
+allocating the two groups sequentially?
+\item How do bundle restrictions and a fixed heuristic route menu affect
+the procurement objective?
+\item How do the allocation and payments of VCG compare with the
+specified pay-as-bid and posted-price alternatives?
+\item How does the proposed route reduction affect pool size, optimal
+values and computation?
+\item How do changes in the experimental parameters affect the observed
+outcomes?
+\end{enumerate}
+These are comparisons under the documented experimental implementations;
+they are not claims that any mechanism dominates in every market.
+
+\section{Scope and contributions}
+The model assumes a single static batch of orders, deterministic public
+travel information and a fixed-fleet option available at an additive
+public price for each order. Only the driver's value of time is private.
+The theory assumes exact optimization and exact arithmetic. The
+computational study uses numerical tolerances and explicitly reports its
+parameter settings and completed experimental coverage.
+
+The contributions are a route-based formulation for the combined
+workforce; a report-independent method for constructing and reducing
+route pools; proofs of value preservation and an explanation of the
+conditions needed for payment equivalence; and an empirical analysis based
+on reproducible synthetic instances. The comparison to Li and Zhang is an
+independent implementation of a described method, with differences in
+setting and information explicitly identified where relevant.
+
+\section{Organization}
+Chapter~2 reviews the related literature. Chapter~3 describes the
+research design. Chapter~4 develops the model, algorithm and principal
+proofs. Chapter~5 presents verified numerical results. Chapter~6 discusses
+limitations and conclusions; the appendix gives additional proofs.

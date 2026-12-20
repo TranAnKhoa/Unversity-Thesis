@@ -1,0 +1,44 @@
+\clearpage
+\frontchapter{List of Symbols}
+
+\begin{singlespace}
+\small
+\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{@{}P{2.8cm}P{11.9cm}@{}}
+\multicolumn{2}{@{}l}{\textbf{Sets and indices}}\\[2pt]
+$O$, $o$ & Set of orders, an order\\
+$N=\mathcal G\cup\mathcal D$ & Strategic drivers: gigworkers $\mathcal G$ and occasional drivers $\mathcal D$\\
+$i,j,k$ & Drivers\\
+$F_i$, $R_i$ & Feasible routes of driver $i$; same-bundle Pareto pool returned by Algorithm A1.1\\
+$r$, $\mathbf 0_i$ & A route; the idle option of driver $i$\\
+$S_r$ & Bundle (set of orders) served by route $r$\\
+$D(r)$ & Local substitutes of $r$: routes and idle option of the same driver with bundle contained in $S_r$\\
+$\mathcal K^\star_i$, $\mathcal K^\star_i(\Theta)$ & Local frontier of driver $i$ (on the type domain $\Theta$)\\
+$\mathcal K^\circ_i$ & Smallest safe local pool when tie routes exist\\
+$\mathcal K^{\mathrm{lex}}_i(\Theta)$ & Lexicographic frontier on an arbitrary domain (Part III)\\[3pt]
+\multicolumn{2}{@{}l}{\textbf{Parameters}}\\[2pt]
+$p_o$, $d_o$ & Pickup and delivery stop of order $o$\\
+$q_o$, $q(A)$ & Public fixed-fleet price of order $o$; $q(A)=\sum_{o\in A}q_o$\\
+$B$ & Maximum number of orders per route\\
+$d(u,v)$, $\tau(u,v)$ & Travel distance (km) and travel time (min)\\
+$[e_v,l_v]$, $s_v$ & Time window and service time (min) at stop $v$\\
+$v_{0i}$, $t_{0i}$ & Origin and departure time of driver $i$\\
+$\bar t_i$ & Availability deadline of gigworker $i$\\
+$h_i$, $\delta_i$ & Destination and detour-time allowance of occasional driver $i$\\
+$\kappa$ & Public cost per kilometre (Part I)\\
+$L_r$, $K_r$, $W_r$ & Charged distance (km), distance cost $\kappa L_r$ and delivery time (h) of route $r$\\
+$\Theta=[\underline\theta,\overline\theta]$ & Report domain in Part I\\
+$\Theta^2=A\times B$ & Type domain in Part II: cost per km in $A$, value of time in $B$\\[3pt]
+\multicolumn{2}{@{}l}{\textbf{Private information, reports and decisions}}\\[2pt]
+$\theta_i$, $b_i$ & True and reported value of time of driver $i$ (Part I)\\
+$(\alpha_i,\beta_i)$, $(a_i,b_i)$ & True and reported cost per km and per hour (Part II)\\
+$c_r(b)$, $c_r(a,b)$ & Reported route cost $K_r+bW_r$ (Part I), $aL_r+bW_r$ (Part II)\\
+$x_{ir}$, $z_o$ & Route-selection and fixed-fleet assignment variables\\[3pt]
+\multicolumn{2}{@{}l}{\textbf{Values and derived quantities}}\\[2pt]
+$V(R;b)$, $V_{-k}(R;b)$ & Optimal procurement cost with all drivers and without driver $k$\\
+$p_i$, $u_i$ & Clarke-pivot payment to and utility of driver $i$\\
+$E_r$, $\mu_r$ & FD-completion envelope and local margin of route $r$\\
+$\Pi$, $\Pi^\star$ & A local pruning rule; the frontier rule\\
+$\mathrm{LP}(r)$ & Frontier test of route $r$ with two parameters (three-variable linear programme)\\
+\end{tabular}
+\end{singlespace}

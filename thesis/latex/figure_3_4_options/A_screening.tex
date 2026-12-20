@@ -1,0 +1,21 @@
+\documentclass[border=4pt]{standalone}
+\usepackage{times,amsmath,amssymb,tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\definecolor{good}{HTML}{1B7F5A}\definecolor{bad}{HTML}{B23A2E}\definecolor{sel}{HTML}{1F4E9A}
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize,>={Stealth[length=2mm]},
+ gate/.style={draw=black!75,rounded corners=1.5mm,fill=black!5,align=center,text width=62mm,minimum height=9mm},
+ rej/.style={draw=bad!80,rounded corners=1.5mm,fill=bad!6,align=left,text width=62mm,inner sep=2mm},
+ win/.style={draw=sel,line width=1.2pt,rounded corners=1.5mm,fill=sel!8,align=center,text width=62mm,inner sep=2.5mm}]
+\node[gate] (s) at (0,0) {\textbf{6 candidate rules}\\ all are bid-independent};
+\node[gate] (g1) at (0,-1.9) {\textbf{Test 1. Is it safe?}\\ no outcome can change};
+\node[rej] (r1) at (7.6,-1.9) {\textcolor{bad}{$\times$} \textbf{Per-driver hull}: drops a route another bundle beats\\ \textcolor{bad}{$\times$} \textbf{Coarser label key}: merges labels with different futures};
+\node[gate] (g2) at (0,-4.0) {\textbf{Test 2. Can it be computed?}\\ one driver at a time};
+\node[rej] (r2) at (7.6,-4.0) {\textcolor{bad}{$\times$} \textbf{Non-local exact rule}: strongest, but must reason about all drivers (NP-hard)};
+\node[gate] (g3) at (0,-6.1) {\textbf{Test 3. How much does it remove?}};
+\node[rej,draw=black!45,fill=white] (r3) at (7.6,-6.1) {\textbf{No reduction}: nothing\\ \textbf{Same-bundle Pareto}: little};
+\node[win] (w) at (0,-8.1) {\textbf{Selected: local FD-completion frontier}\\ safe, computable per driver, strong};
+\draw[->] (s)--(g1); \draw[->] (g1)--node[right]{pass}(g2); \draw[->] (g2)--node[right]{pass}(g3); \draw[->] (g3)--node[right]{most}(w);
+\draw[->,bad] (g1)--node[above]{fail}(r1); \draw[->,bad] (g2)--node[above]{fail}(r2); \draw[->,black!60] (g3)--node[above]{less}(r3);
+\end{tikzpicture}
+\end{document}

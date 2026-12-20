@@ -1,0 +1,287 @@
+\subsection{Further properties of the frontier}
+\label{sec:sd-planned}
+
+The safety theorem shows that the frontier preserves the base and removal
+values. This section develops three further questions: whether a local
+rule can safely retain a smaller pool, whether the frontier can nevertheless
+be large, and how the frontier can be computed inside route generation.
+The first question needs a precise definition of the information available
+to a rule and of the class of instances on which it must be safe.
+
+\subsubsection{Minimality and the price of locality (TQ2)}
+\label{sec:sd-pol}
+
+A local rule sees the driver's own pool and the public data
+$L_i=(O,q,B,\Theta,R_i)$; it does not see other drivers' pools or reports.
+It must make the same deletion decision whenever this local view is the
+same. For the converse below, consider the abstract class of finite route
+pools with bundle size at most $B$, nonnegative pairs $(K,W)$, and at
+most one representative of each distinct pair within a bundle. A safe local
+rule must preserve the optimal procurement value for every compatible
+market in this class and every admissible report profile.
+
+The following properties of $R_i$ are used. \emph{Downward closure} means
+that, for every $r'\in R_i$ and every $T\subseteq S_{r'}$, a route
+$\hat r\in R_i\cup\{0_i\}$ serves exactly $T$ and has
+$(K_{\hat r},W_{\hat r})\le(K_{r'},W_{r'})$ componentwise. It follows
+from the route-shortcut argument and the completeness of same-bundle
+Pareto representatives in Proposition~\ref{prop:psp_struct} and
+Proposition~\ref{prop:route-completeness-detail}. The \emph{no-free-extra-
+orders} assumption states that two feasible routes for the same driver
+cannot have the same pair $(K,W)$ if one serves a strict superset of the
+other's orders. This assumption is needed for the converse, not for the
+safety theorem.
+
+\begin{lemma}[A positive margin against every other route]
+\label{lem:margin-detail}
+Suppose $R_i$ has downward closure, distinct pairs within a bundle, and
+no free extra orders. Let $r\in\Kstar_i$ and set $S=S_r$. There exist
+$b^\star\in\Theta$ and $\gamma>0$ such that every other route $r'$ of driver
+$i$, including idle, satisfies
+\begin{equation}
+\label{eq:margin-detail}
+c_{r'}(b^\star)+q(S\setminus S_{r'})
+ \ge c_r(b^\star)+\gamma .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Because $r$ lies in the frontier, $\mu_r(\bar b)>0$ at some
+$\bar b\in\Theta$. Each substitute cost is affine in the report, and
+there are finitely many substitutes. Their lower envelope, and therefore
+$\mu_r$, is continuous. Hence there is an interval $J\subseteq\Theta$ of
+positive length on which $\mu_r(b)>0$. If $\bar b$ is an endpoint, take
+$J$ on the inner side of that endpoint.
+
+Fix $b\in J$ and consider an arbitrary route $r'\ne r$. There are three
+possible relationships between $S_{r'}$ and $S$.
+
+\emph{Case 1: $S_{r'}\subseteq S$.} The route $r'$ is a local substitute
+of $r$. By the definition of the envelope,
+\[
+c_{r'}(b)+q(S\setminus S_{r'})
+\ge E_r(b)=c_r(b)+\mu_r(b)>c_r(b).
+\]
+The idle option is included in this case.
+
+\emph{Case 2: $r'$ misses an order of $S$ and also serves an order outside
+$S$.} Put $T=S\cap S_{r'}$, which is a proper subset of $S$ and may be
+empty. Downward closure gives a route $\hat r$ serving exactly $T$, with
+$c_{\hat r}(b)\le c_{r'}(b)$ because $b\ge0$. The route $\hat r$ is a
+substitute of $r$, and $S\setminus S_{r'}=S\setminus T$. Therefore
+\[
+c_{r'}(b)+q(S\setminus S_{r'})
+\ge c_{\hat r}(b)+q(S\setminus T)
+\ge E_r(b)>c_r(b).
+\]
+This argument includes disjoint bundles, for which $T=\varnothing$.
+
+\emph{Case 3: $S\subsetneq S_{r'}$.} Downward closure applied to $r'$ and
+$S$ gives a route $\hat r$ serving $S$ at no greater cost than $r'$. If
+$\hat r=r$, then $c_{r'}(b)\ge c_r(b)$. Otherwise $\hat r$ is a
+same-bundle substitute of $r$, so
+$c_{r'}(b)\ge c_{\hat r}(b)\ge E_r(b)>c_r(b)$. Thus the affine difference
+$h_{r'}(b)=c_{r'}(b)-c_r(b)$ is nonnegative on $J$. The no-free-extra-orders
+assumption implies that the two coefficient pairs differ, so $h_{r'}$ is
+not identically zero. A nonzero affine function has at most one zero.
+
+There are finitely many routes. Choose $b^\star\in J$ outside the finitely
+many possible zeros from Case 3. At that report the comparison is strictly
+positive in all three cases. Choose $\gamma$ as the minimum of
+$\mu_r(b^\star)$ and the positive differences in Case 3; if Case 3 is
+empty, use $\gamma=\mu_r(b^\star)$. This finite minimum is positive and
+establishes \eqref{eq:margin-detail}.
+\end{proof}
+
+\begin{theorem}[Indispensability and local minimality]
+\label{thm:minimality-detail}
+Under the assumptions of Lemma~\ref{lem:margin-detail}, every route
+$r\in\Kstar_i$ is required in at least one compatible abstract market
+that has the same local view $L_i$. Hence no universally safe local rule
+can delete $r$, and the frontier is the unique smallest retained pool
+among such safe local rules.
+\end{theorem}
+\begin{proof}
+Let $S=S_r$, and choose $b^\star,\gamma$ from
+Lemma~\ref{lem:margin-detail}. Choose
+$0<\varepsilon\le\gamma/(2B)$. Keep driver $i$, all orders, the fixed
+prices, the report interval and $R_i$ unchanged. For each order
+$x\notin S$, add an abstract helper driver with one route serving only
+$\{x\}$ at coefficient pair $(\varepsilon,0)$. The helper's cost is
+$\varepsilon$ at every report. These helper pools are a mathematical
+construction; they are not asserted to arise from the physical routing
+model.
+
+Consider the cheapest allocation conditional on giving a particular
+route $r'$ to driver $i$. Orders in $S_{r'}$ are served by $i$. An order
+in $S\setminus S_{r'}$ has no helper and must go to FD. An order outside
+$S\cup S_{r'}$ is served by its helper or by FD, at cost
+$e_x=\min\{\varepsilon,q_x\}\le\varepsilon$. Thus the conditional cost is
+\[
+F(r')=c_{r'}(b^\star)+q(S\setminus S_{r'})
+       +\sum_{x\notin S\cup S_{r'}}e_x.
+\]
+For the route $r$ itself this becomes
+$F(r)=c_r(b^\star)+\sum_{x\notin S}e_x$.
+
+Subtracting the two expressions gives
+\[
+\begin{aligned}
+F(r')-F(r)
+&=\bigl[c_{r'}(b^\star)+q(S\setminus S_{r'})
+                -c_r(b^\star)\bigr]
+  -\sum_{x\in S_{r'}\setminus S}e_x\\
+&\ge \gamma-B\varepsilon
+\ge \gamma/2>0,
+\end{aligned}
+\]
+where the first bracket uses \eqref{eq:margin-detail} and a route serves
+at most $B$ orders. Therefore every optimal allocation assigns $r$ to
+driver $i$, and deleting $r$ raises the value by at least $\gamma/2$.
+
+A local rule that deletes $r$ in the original local view makes the same
+decision in this constructed market, because the view is unchanged. It
+would therefore increase the optimum and fail the definition of safety.
+This proves that every safe local rule keeps all frontier routes. The
+frontier rule itself is safe by Theorem~\ref{thm:frontier} and deletes
+every route outside the frontier, so its retained pool is the unique
+smallest one within this class of local rules.
+\end{proof}
+
+The scope matters. The theorem does not say that every frontier route is
+used in the particular market currently being solved. It says that, with
+only the stated local information, there exists another compatible
+abstract market in which the route is indispensable.
+
+\begin{theorem}[Price of locality]
+\label{thm:pol-detail}
+For every fixed bundle cap $B\ge1$ and each $n\ge B$, there is a Euclidean
+instance with one GW and $n$ ODs for which the GW has exactly one
+frontier route per bundle of at most $B$ orders, but no optimum assigns
+any route to that GW for any admissible report profile. The number of
+retained GW routes is
+$\sum_{k=1}^{B}\binom nk=\Theta(n^B)$ for fixed $B$.
+\end{theorem}
+\begin{proof}
+Let all $n$ orders have common pickup point $P$, common delivery point
+$D$, nonbinding time windows and service duration $s>0$ per stop. The
+distance $d(P,D)=\ell>0$. The GW starts at $A$, where $d(A,P)=a$, and
+$T_0=\tau(A,P)+\tau(P,D)$. Each OD travels from $P$ to $D$ and has
+detour budget $2s$. Let each FD price be $q_0$ and choose positive
+parameters so that
+\begin{align}
+q_0&>2s\uth/60,\label{eq:pol1}\\
+\kappa(a+\ell)+\lth(T_0+2s)/60&<q_0,\label{eq:pol2}\\
+\kappa(a+\ell)&>2sB(\uth-\lth)/60.\label{eq:pol3}
+\end{align}
+For example, $B=3$, $s=2$ minutes, $\Theta=[18,25]$, $\kappa=0.5$,
+$a=2$ km, $\ell=6$ km, speed $20$ km/h and $q_0=20$ satisfy the
+inequalities.
+
+For a bundle $S$ of $k\le B$ orders, the GW route that performs all
+pickups at $P$ before all deliveries at $D$ has
+$K=\kappa(a+\ell)$ and $W=(T_0+2sk)/60$. A sequence returning from $D$
+to $P$ adds distance and travel time, so this pair is the unique
+same-bundle Pareto pair. At report $\lth$, replacing it by a nonempty
+proper-subset route and FD for the removed orders increases cost by
+$(k-|S'|)(q_0-2s\lth/60)>0$ by \eqref{eq:pol1}. Replacing it by idle
+and sending all $k$ orders to FD is strictly more expensive by
+\eqref{eq:pol1}--\eqref{eq:pol2}. Thus every such GW route is in the
+frontier.
+
+Each OD can serve one order with zero extra distance and extra service
+time $2s$; the detour budget prevents the OD from serving two. Suppose
+an allocation assigns the GW a bundle of $k$ orders. The $n-k$ other
+orders can occupy at most $n-k$ ODs, leaving at least $k$ ODs idle.
+Give the GW's $k$ orders to $k$ idle ODs. For every report profile in
+$\Theta^{n+1}$, the change in reported cost is at most
+\[
+-\kappa(a+\ell)-\lth(T_0+2sk)/60+k\uth(2s/60)
+\le -\kappa(a+\ell)+B(\uth-\lth)2s/60<0,
+\]
+where the last inequality is \eqref{eq:pol3}. Thus an allocation using
+the GW cannot be optimal. Nevertheless, the local minimality theorem
+requires a universally safe local rule to retain each GW frontier route.
+\end{proof}
+
+\subsubsection{Computing the frontier inside route generation (TQ3)}
+\label{sec:sd-label}
+
+The current integrated method performs a frontier test when a bundle is
+complete; it does not prune a partial label merely because a completed
+route failed that test. Suppose bundles are examined in nondecreasing
+size. For $r\in R_i(S)$, define the restricted substitutes
+\[
+D'(r)=\{0_i\}\ \cup
+\bigcup_{T\subsetneq S}\mathcal K'(T)\ \cup
+\bigl(R_i(S)\setminus\{r\}\bigr),
+\]
+where $\mathcal K'(T)$ contains the routes already accepted for the
+smaller bundle $T$. The current bundle's full same-bundle Pareto set
+$R_i(S)$ remains available during all of its tests.
+
+\begin{proposition}[In-loop frontier construction]
+\label{prop:inloop-detail}
+Accepting $r$ exactly when its margin against $D'(r)$ is positive at
+some report in $\Theta$ yields precisely $\Kstar_i$.
+\end{proposition}
+\begin{proof}
+Proceed by induction on bundle size. Assume that accepted routes for
+all smaller bundles equal the full frontier on those bundles. For a route
+$r$ serving $S$, the restricted set is a subset of the full substitute
+set, so its lower envelope is no smaller. If the full margin is positive
+somewhere, the restricted margin is positive there too, and $r$ is
+accepted.
+
+Conversely, suppose $r\notin\Kstar_i$ and fix any $b\in\Theta$.
+Lemma~\ref{lem:substitute} provides an idle or frontier substitute $u$
+whose bundle is contained in $S$ and whose cost after FD completion is no
+greater than $c_r(b)$. If $u$ is idle, it is in $D'(r)$. If it serves a
+proper subset, it is in $\mathcal K'(S_u)$ by the induction hypothesis.
+If it serves the same bundle, it is a member of $R_i(S)\setminus\{r\}$.
+Thus the restricted envelope is at most $c_r(b)$. Since $b$ was arbitrary,
+the restricted margin is never positive and $r$ is rejected.
+\end{proof}
+
+The test for a route in $S$ must not remove another same-bundle
+alternative before all routes in $R_i(S)$ have been tested: such an
+alternative is part of $D'(r)$ even when it will itself be rejected.
+Likewise, frontier rejection of a completed route is separate from
+extending the partial labels, as explained in Section~\ref{sec:sd-algA}.
+
+\subsubsection{Decomposing the payment computation (TQ4)}
+\label{sec:sd-decomp}
+
+Form the conflict graph whose vertices are drivers and whose edges join
+two drivers when some route of one shares an order with a route of the
+other. Under an additive, unconstrained FD option, different connected
+components involve disjoint strategic order sets. Orders that occur in
+no route always go to FD. The objective is therefore the sum of independent
+component objectives plus the cost of those always-FD orders.
+
+\begin{proposition}[Component-wise removal value]
+\label{prop:decomp-detail}
+Suppose the fixed-fleet cost is additive and has no shared capacity.
+Removing driver $i$ changes only the optimum of the conflict-graph
+component containing $i$.
+\end{proposition}
+\begin{proof}
+If an order appeared in routes from two different components, the two
+drivers would be connected by an edge. Therefore the strategic order
+sets of the components are disjoint. The feasibility constraints and
+the route and FD costs split by component, with no capacity coupling
+between FD assignments. Combining an optimal solution of each component
+and sending orders in no route to FD gives a global feasible solution;
+conversely, every global solution restricts to a feasible solution of
+each component. The global optimum is the sum of the component optima
+and the constant always-FD cost. Removing $i$ changes only its own
+component's feasible set, so all other component optima cancel in the
+Clarke-pivot difference.
+\end{proof}
+
+The separability assumption cannot simply be dropped. For example, if FD
+can serve at most one order across the whole market, assigning that
+capacity to an order in one component may prevent its use in another.
+Removing a driver can then alter the best FD assignment outside the
+driver's original component. Decomposition is an exact structural
+observation under its assumptions; the main core timings use the
+documented reference re-solves rather than assuming a speed-up.

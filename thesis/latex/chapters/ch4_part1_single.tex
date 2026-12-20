@@ -1,0 +1,660 @@
+% =====================================================================
+% Chapter 4, Part I: one private parameter (value of time).
+% Sources: manuscript Section 3 and supplementary Sections S9--S10.
+% =====================================================================
+\section{Part I: One Private Parameter}
+\label{sec:algorithm}\label{sec:part1}
+
+This section develops the first contribution of the thesis. Each driver has one private parameter, the time-cost rate (value of time) $\theta_i$, while the distance-related cost $K_r=\kappa L_i(r)$ is public (Section~\ref{sec:preliminaries}). The cost of a route, $c_r(b)=K_r+bW_r$, is therefore a straight line in the report $b$. Section~\ref{sec:stage1} analyses route generation with label dominance (Algorithm~\ref{algo:dom}). Section~\ref{sec:stage3} defines the local frontier, proves that pruning to it is safe and proves that no other safe local rule can keep fewer routes. Sections~\ref{sec:ties}--\ref{sec:combined} treat tie routes, the price of locality and the computation of the frontier inside route generation. The overall procedure, Algorithm~\ref{algo:overview}, and its flowchart were introduced in Section~\ref{sec:design}.
+
+\paragraph{Reading guide.} The proofs in this part follow one pattern. To show that a deletion is \emph{safe}, we take an optimal allocation that uses a deleted route and replace that route by a kept route of the same driver that serves part of its orders, sending the rest to the fixed fleet; the replacement never costs more. To show that a route is \emph{indispensable}, we build a market in which that route is the only cheap way to serve its orders. Before each longer proof, a short paragraph explains its idea in words.
+
+All statements in this section concern exact arithmetic. A route pool chosen independently of reports provides a fixed range for VCG; the results below address the separate question of whether reducing that range preserves the full-pool optimal values. We use $\operatorname{pair}(r)=(K_r,W_r)$ and write $\operatorname{pair}(r')\le\operatorname{pair}(r)$ for componentwise inequalities. For brevity, $v_0$ and $t_0$ denote the origin and departure time of the driver under consideration.
+
+\begin{assumption}[Standing assumptions]
+\label{a:standing}
+~
+\begin{enumerate}
+\item\label{a:standing_theta}
+The report range $\Theta=[\thl,\thu]$ with $0\le\thl<\thu$ is announced before bidding. Each strategic driver $i$ must submit a report $b_i\in\Theta$.
+\item\label{a:standing_exact}
+Every WDP and every removal problem is solved exactly, and ties are broken by a rule that reads no report.
+\item\label{a:standing_metric}
+(Triangle inequalities.) For any locations $u,v,w$, travel distances and travel times satisfy $d(u,w)\le d(u,v)+d(v,w)$ and $\tau(u,w)\le\tau(u,v)+\tau(v,w)$.
+\end{enumerate}
+\end{assumption}
+
+Assumption~\ref{a:standing}\ref{a:standing_theta} fixes the interval over which the
+frontier is computed. The pruning guarantee therefore covers only reports in $\Theta$,
+and the strict inequality $\thl<\thu$ is used in
+Lemma~\ref{l:substitute}. Assumption~\ref{a:standing}\ref{a:standing_exact} is needed
+because pruning preserves optimal values, not the outputs of approximate solvers; a
+tie-breaking rule that reads reports could also violate truthfulness.
+Assumption~\ref{a:standing}\ref{a:standing_metric} holds in exact arithmetic for
+Euclidean distances and proportional travel times, as in the Solomon benchmark
+\citep{solomon1987algorithms} and in \citet{arslan2019crowdsourced}. In the original
+Atlanta instance~01, only 0.048\% of the tested travel-time triples violated the
+corresponding inequality; the travel times were then adjusted as described in
+Section~\ref{sec:experimental-setup}.
+
+\subsection{Route properties}
+
+The following properties support the subsequent pruning analysis. Subset closure follows the infeasibility-propagation principle stated by \citet[Observation~1]{arslan2019crowdsourced} and proved by \citet[Proposition~1]{kikkert2026exact} for a depot-based multi-pickup and delivery problem. We establish it below for our GW and OD routes, together with componentwise bounds on $(K,W)$.
+
+\begin{proposition}[Subset closure]
+\label{prop:psp_struct}
+Under Assumption~\ref{a:standing}\ref{a:standing_metric}, for every driver $i\in N$, every $r\in F_i$, and every nonempty $T\subseteq S_r$, there exists a sub-route $\hat r\in F_i$ obtained by deleting the pickup and delivery nodes of orders in $S_r\setminus T$, with $S_{\hat r}=T$ and
+\[
+K_{\hat r}\le K_r,
+\qquad
+W_{\hat r}\le W_r.
+\]
+\end{proposition}
+
+\begin{proof}
+Delete both stops for each order in $S_r\setminus T$ and keep the remaining stops in their original order. The distance triangle inequality ensures that the shorter stop sequence does not increase the travel distance. The travel-time triangle inequality and the monotonicity of \eqref{eq:psp_clock} ensure that service starts and ends no later at each retained stop. Thus all time windows are satisfied, and a GW finishes by the availability deadline. For an OD, the same travel-time bound applies to arrival at the personal destination, so the detour deadline is satisfied. The remaining orders retain pickup-before-delivery precedence and $|T|\le B$. The resulting route is therefore feasible. Its distance and completion time do not increase, and the direct-trip baseline for an OD is fixed. Hence $K_{\hat r}\le K_r$ and $W_{\hat r}\le W_r$.
+\end{proof}
+
+\subsection{Feasible route generation with label dominance}
+\label{sec:stage1}\label{sec:stage2}
+
+
+We first describe the route-generation part on its own, before applying local pruning. This separate description defines the reference pool $R_i$ used in the analysis: for each bundle, it contains one route for each nondominated cost pair. Feasible routes are generated using a forward labeling procedure adapted from \citet{dumas1991pickup}. A \emph{label} $\ell=(v,IV,C,t,K,W)$ is a partial route of driver $i$, given by its current stop $v$, set $IV$ of orders on board, set $C$ of orders delivered, time $t$ (the service completion time at $v$), accumulated distance cost $K$ and working time $W=(t-t_0)/60$. Each label also stores either the sequence of stops visited so far or a pointer to its predecessor label, from which the sequence can be reconstructed. For reference, two partial routes may have the same displayed state even when their stop sequences differ. When label $\ell$ is extended to a new stop $v'$, a new label $\ell'=\Ext(\ell,v')$ is created. Its attributes are updated as follows:
+\[
+\begin{aligned}
+&t'=a'+s_{v'},\quad\text{where }a'=\max\{e_{v'},\,t+\tau(v,v')\},\\
+&K'=K+\kappa\,d(v,v'),\qquad W'=(t'-t_0)/60.
+\end{aligned}
+\]
+If the next node is the pickup node $p_j$, add order $j$ to $IV$. If it is the delivery node $d_j$, remove order $j$ from $IV$ and add it to $C$. An extension \emph{passes the \textbf{feasibility test}} if $a'\le l_{v'}$ and, for a gigworker, $t'\le\bar t_i$. For an OD, write $l_{h_i}=t_0+\tau(v_0,h_i)+\delta_i$ for the destination deadline. For each order $j$ on board, we compute a separate arrival time at $h_i$ for the trip $v\to d_j\to h_i$, assuming only order $j$ is delivered along the way. If any of these trips, or the direct trip $v\to h_i$, reaches $h_i$ after the deadline, the driver cannot complete the route on time. If there are no orders on board ($IV=\varnothing$), we only check whether the direct trip $v\to h_i$ misses the deadline (with the maximum over $j\in IV$ in Eq.~\eqref{eq:dead} set to $-\infty$).
+
+A label is \emph{\textbf{dead}} if $t+\tau(v,d_j)>l_{d_j}$ for some $j\in IV$, or if the driver is an occasional driver and
+\begin{equation}\label{eq:dead}
+\max\Bigl\{t+\tau(v,h_i),\ \max_{j\in IV}\bigl(\max\{t+\tau(v,d_j),\,e_{d_j}\}+s_{d_j}+\tau(d_j,h_i)\bigr)\Bigr\}>l_{h_i}.
+\end{equation}
+
+These tests allow us to discard a label before generating the rest of the route. By the triangle inequality and nonnegative waiting and service times, additional stops cannot make the driver reach a required delivery or the personal destination earlier than the times used in the tests. A label that fails either deadline check therefore has no feasible completion.
+
+
+Figure~\ref{fig:label-tree} illustrates label generation and the dominance rule described below. The labels $L_A$ and $L_B$ have the same state. If $L_A$ dominates $L_B$, feasible continuations of $L_B$ can be obtained from $L_A$ with no larger cost coefficients, so $L_B$ need not be extended.
+\begin{figure}[htbp]
+\centering
+\input{figures/tikz_label_tree}
+\caption{Label generation and dominance pruning}
+\label{fig:label-tree}
+\capnote{Example~\ref{ex:dom}. Level $m$ contains the labels after $m$ pickup or delivery stops; $p_j$ and $d_j$ are the pickup and delivery of order $o_j$, and further orders such as $o_3$ are only indicated. The labels $L_A$ ($v_0\to p_1\to p_2\to d_1$) and $L_B$ ($v_0\to p_2\to p_1\to d_1$) have the same key $(d_1,\{o_2\},\{o_1\})$. $L_A$ is ready earlier and has no larger distance cost, so $L_B$ is removed and never extended.}
+\end{figure}
+
+Feasibility tests eliminate label extensions that cannot lead to a feasible route. Among the remaining partial routes, the dominance test compares labels with the same state. This approach builds on the labeling method of \citet{dumas1991pickup}. In their Proposition~3, labels at the same node with the same onboard requests are compared by time and accumulated subproblem cost; a label that is no earlier and no cheaper can be discarded. Their time variable records the start of service, whereas our $t$ records service completion. Their Propositions~1 and~2 concern partial paths that cannot be completed feasibly. We adapt their labeling method to generate route pools before bidding and prove that the resulting pools preserve the minimum cost of serving each feasible bundle for every admissible bid (Proposition~\ref{p:dom}).
+
+Our adaptation differs in three respects:
+\begin{enumerate}[label=(M\arabic*)]
+\item\label{m:key}
+We extend the label key \((v,IV)\) by adding the set of delivered orders \(C\). Two labels with the same key then serve the same final bundle when extended by the same sequence of stops. Tracking \(C\) also prevents repeat pickups.
+\item\label{m:cost}
+Before bids are known, we compare $K$ and $W$ separately in place of the original scalar cost.
+\item\label{m:pareto}
+For each feasible bundle, we keep routes for all distinct nondominated pairs of values $(K,W)$. If several of these routes have identical values of both $K$ and $W$, we keep one of them to be representative.
+\end{enumerate}
+
+Let $\mathcal L_m$ be the set of labels at iteration $m$. The counts of pickups and deliveries may vary from label to label, but they always add up to $m$, the total number of events so far. Before the first stop, $\mathcal L_0=\{\ell_0\}$ contains only the driver's starting label $\ell_0=(v_0,\varnothing,\varnothing,t_0,0,0)$.
+
+\Needspace{8\baselineskip}
+\begin{tcolorbox}[
+	left=0pt,right=0pt,top=0pt,bottom=0pt,
+	colback=blue!10!white, colframe=blue!50!white,
+  	boxrule=0.2pt,
+  	breakable]
+\renewcommand{\thealgorithm}{A1.1}
+\begin{algorithm}[Feasible route generation and label dominance]
+\label{algo:dom}
+\setcounter{step}{0}
+\leavevmode\par\noindent
+Omit the subset test \eqref{eq:subset-test} in the initial cap-1 run.\par\noindent \textbf{Input:} Public driver data, orders set $O$, time windows, bundle cap $B$, and $\mathcal B_i$ if the \textbf{subset test} is used. No report $b_i$ is read.\\
+\textbf{Output:} Route pool $R_i$, representing all nondominated \((K,W)\) pairs for each feasible bundle
+
+\par\noindent\textbf{Initialize} $m=0$, $\mathcal L_0=\{\ell_0\}$, $R_i=\varnothing$, and an empty set $\mathcal P[S]$ of completed routes for each bundle $S$.
+
+\par\noindent\textbf{While} $\mathcal L_m\ne\varnothing$\textbf{:}
+
+\step{}\label{s:dom_filter}
+\textbf{For each} label $\ell\in\mathcal L_m$:
+\begin{itemize}[label={},leftmargin=1.5em,nosep]
+\item \textbf{If} a label $\ell'\in\mathcal L_m$ has the same key $(v,IV,C)$, satisfies $K(\ell')\le K(\ell)$ and $W(\ell')\le W(\ell)$, with at least one strict inequality, mark $\ell$ for removal.
+\end{itemize}
+Remove all marked labels from $\mathcal L_m$.
+
+\step{}\label{s:dom_complete}
+\textbf{For each} remaining label $\ell\in\mathcal L_m$ with $IV(\ell)=\varnothing$ and $C(\ell)\ne\varnothing$ (all picked-up orders delivered):
+\begin{itemize}[label={},leftmargin=1.5em,nosep]
+\item Add the route represented by $\ell$ to $\mathcal P[C(\ell)]$ for a gigworker, or, for an occasional driver, append $h_i$ and add the resulting route only if $t(\ell)+\tau(v(\ell),h_i)\le l_{h_i}$. Compute the pair of each added route using \eqref{eq:psp_pair}.
+\end{itemize}
+
+\step{}\label{s:dom_extend}
+Set $\mathcal L_{m+1}=\varnothing$. \textbf{For each} remaining label $\ell\in\mathcal L_m$:
+\begin{itemize}[label={},leftmargin=1.5em,nosep]
+\item Form $\Ext(\ell,d_j)$ for each $j\in IV(\ell)$.
+\item Let $T=IV(\ell)\cup C(\ell)$. If $|T|<B$, form $\Ext(\ell,p_j)$ for each order $j$ not yet picked up ($j\in O\setminus T$). Skip the pickup if $\{j\}\notin\mathcal B_i$ or $T\cup\{j\}$ fails \eqref{eq:subset-test}.
+\item Add each formed label to $\mathcal L_{m+1}$ if it passes the feasibility test and is not dead.
+\end{itemize}
+
+\step{}\label{s:dom_pareto}
+\textbf{If} $m\ge2$ is even, filter all completed routes at iteration $m$:
+\begin{itemize}[label={},leftmargin=1.5em,nosep]
+\item \textbf{For each} bundle $S$ with $|S|=m/2$, retain in $\mathcal P[S]$ one route for each Pareto-minimal pair $(K,W)$ and add those routes to $R_i$.
+\end{itemize}
+
+\par\noindent Set $m\gets m+1$.
+\par\noindent\textbf{End while.}
+\par\noindent\textbf{Return} $R_i$.
+\end{algorithm}
+\end{tcolorbox}
+
+Each extension at iteration $m$ visits one pickup or delivery node, so the procedure terminates after at most $2B+1$ iterations. A completed route serving $k$ orders visits $2k$ such nodes, so in Step~\ref{s:dom_pareto} all completed routes generated by the procedure with bundle $S$, $|S|=m/2$, are already in $\mathcal P[S]$.
+
+\begin{example}[Label dominance on two orders]\label{ex:dom}
+Two orders $o_1,o_2$ (Figure~\ref{fig:label-tree}). The partial routes $p_1\to p_2\to d_1$ and $p_2\to p_1\to d_1$ both reach the key $(d_1,\{o_2\},\{o_1\})$, at iteration $m=3$. Suppose the first is ready at 7:30 and the second at 8:40, and the first has no greater accumulated distance cost. Step~\ref{s:dom_filter} removes the second label, so the route $p_2\to p_1\to d_1\to d_2$ is never completed. Nothing is lost: any continuation of the second label, appended to the first, is feasible and no more expensive (proof of Proposition~\ref{p:dom}\ref{p:dom_complete}).
+\end{example}
+
+The next proposition shows that feasibility and dominance pruning preserve the necessary alternatives. Items~\ref{p:dom_nodup} and~\ref{p:dom_down} describe properties used by the local frontier.
+
+\begin{proposition}[Algorithm~\ref{algo:dom} is safe]\label{p:dom}
+Let $F_i$ be the feasible route set defined in Section~\ref{sec:preliminaries}, and let $R_i$ be returned by Algorithm~\ref{algo:dom} for the same driver. Then the following hold:
+\begin{enumerate}
+\item\label{p:dom_complete}
+(Completeness.) For every $r\in F_i$, $R_i$ contains a representative route $r'$ with $S_{r'}=S_r$ and $\pair(r')\le\pair(r)$.
+\item\label{p:dom_nodup}
+(No duplicates.) $R_i\subseteq F_i$, and $R_i$ contains exactly one route for each Pareto-minimal pair of each bundle; in particular, no two routes of $R_i$ have the same bundle and the same pair.
+\item\label{p:dom_down}
+(Downward closure.) For every $r'\in R_i$ and every $T\subseteq S_{r'}$ there is $\hat r\in R_i\cup\{\idle_i\}$ with $S_{\hat r}=T$ and $\pair(\hat r)\le\pair(r')$.
+\item\label{p:dom_value}
+(Optimal-value preservation.) Let $F$ and $R$ denote the pools of all drivers. Then $V(R;b)=V(F;b)$ and $V_{-k}(R;b)=V_{-k}(F;b)$ for every driver $k$ and every $b\in\Theta^N$.
+
+\end{enumerate}
+\end{proposition}
+\paragraph{Idea of the proof.} A feasible route can disappear from the output only if one of its partial routes (a prefix) is discarded by the dominance test. The label that discards it is in the same state and is no worse in distance and time, so the rest of the route can be driven from that label instead. The result serves the same bundle with a pair that is no larger. Repeating this argument finitely many times produces a route that survives every test.
+
+\begin{proof}
+\ref{p:dom_complete}: Let $r \in F_i$. A prefix of $r$ is the initial part of the route up to a given stop. We show that Algorithm~\ref{algo:dom} discards a prefix of $r$ only through the dominance test in Step~\ref{s:dom_filter}. Every prefix passes the feasibility test because $r$ is feasible, and none is dead, since $r$ itself extends it to a feasible route (see the discussion after Eq.~\eqref{eq:dead}). Every pickup along $r$ passes the subset test, because each sub-bundle it inspects is a subset of $S_r$, hence feasible by Proposition~\ref{prop:psp_struct} and, by the hypothesis on $\mathcal{B}_i$, contained in $\mathcal{B}_i$. Follow the prefixes of $r$ during the run: either all of them survive (Case~1) or some of them are removed by dominance (Case~2).
+
+\emph{Case 1: every prefix survives.} Step~\ref{s:dom_complete} adds $r$ to $\mathcal P[S_r]$. Among the finitely many routes in $\mathcal P[S_r]$ with pair at most $\pair(r)$, choose one with a Pareto-minimal pair. Any route that dominates this pair would also have pair at most $\pair(r)$, so the chosen pair is Pareto-minimal in $\mathcal P[S_r]$. Step~\ref{s:dom_pareto} retains a route $r'$ with this pair, so $S_{r'}=S_r$ and $\pair(r')\le\pair(r)$.
+
+\emph{Case 2: a prefix $\ell$ is removed in Step~\ref{s:dom_filter}.} Dominance is irreflexive and transitive, so in the finite set $\mathcal L_m$ of $\ell$ some label $\hat\ell$ that dominates $\ell$ survives. $\hat\ell$ has the same key as $\ell$ and no larger $K$ or $W$, so it is ready to leave no later than $\ell$. Append the remaining stops of $r$ to $\hat\ell$. By \eqref{eq:psp_clock}, starting earlier never makes a later service start later, so every remaining stop is served no later than in $r$ and all closing times, the availability and the home deadline are met; the remaining pickup and delivery choices are the same because the two labels have the same key. The added distance is the same and the completion (or arrival) time is no later, so the result is a feasible route $\tilde r$ with $S_{\tilde r}=S_r$ and $\pair(\tilde r)\le\pair(r)$, and all prefixes of $\tilde r$ up to $\hat\ell$ survive. Repeat the argument with $\tilde r$ in place of $r$: its first non-surviving prefix, if any, occurs at a later iteration. As there are at most $2B+1$ iterations, Case~1 is eventually reached for some route with bundle $S_r$ whose pair is at most $\pair(r)$.
+
+\ref{p:dom_nodup}: $R_i\subseteq F_i$: every extension satisfies the time-window and availability tests, pickups and deliveries respect precedence and the bundle cap, and the completion step checks the destination deadline for an occasional driver. Step~\ref{s:dom_pareto} keeps one route per pair. A route kept there cannot be dominated by a route $r''\in F_i$ with the same bundle, because \ref{p:dom_complete} for $r''$ would produce a kept route dominating it; conversely, for a Pareto-minimal pair of a bundle, \ref{p:dom_complete} produces a kept route with exactly that pair.
+
+\ref{p:dom_down}: For $T=\varnothing$ take $\hat r=\idle_i$. Otherwise, since $r'\in F_i$ by \ref{p:dom_nodup}, Proposition~\ref{prop:psp_struct} gives $\hat r'\in F_i$ with $S_{\hat r'}=T$ and $\pair(\hat r')\le\pair(r')$, and \ref{p:dom_complete} gives $\hat r\in R_i$ with $S_{\hat r}=T$ and $\pair(\hat r)\le\pair(\hat r')$.
+
+\ref{p:dom_value}: Fix $b\in\Theta^N$ and an optimal allocation $\rho^*$ for the pools $F$; write $\rho^*_j$ for the route that $\rho^*$ gives to driver $j$. By \ref{p:dom_complete}, every $\rho^*_j\ne\idle_j$ can be replaced by a route $r_j\in R_j$ with the same bundle and $c_{r_j}(b_j)\le c_{\rho^*_j}(b_j)$, since $b_j\ge0$. The bundles do not change, so the result is an allocation of the pools $R$ of no larger cost. Hence $V(R;b)\le V(F;b)$, and the reverse inequality holds because $R_j\subseteq F_j$ by \ref{p:dom_nodup}. Removing driver $k$ does not affect the other drivers' pools, so the same argument applies to $V_{-k}$.
+\end{proof}
+
+\subsection{Local frontier pruning}
+\label{sec:stage3}
+
+
+Algorithm~\ref{algo:dom} preserves the cost alternatives within each feasible bundle. The local frontier also uses the outside option: a route can be replaced by a route of the same driver that serves \emph{part} of its orders, with the rest sent to FD at their public prices.
+
+\begin{definition}[Local view, local rule, safety]\label{d:local}
+The \emph{local view} of driver $i$ is $L_i=(O,q,B,\Theta,R_i)$. A \emph{local pruning rule} $\Pi$ is a deterministic map that assigns to every local view a set $\Pi(L_i)\subseteq R_i$ of routes to delete; applied to every driver it yields the pools $R^\Pi_j=R_j\setminus\Pi(L_j)$. Safety is stated over a class of instances, where an instance is any finite set of drivers whose pools consist of routes that serve at most $B$ orders, have nonnegative $K$ and $W$, and contain no two routes of the same driver with the same bundle and the same pair. The rule is \emph{safe} if $V(R^\Pi;b)=V(R;b)$ for every instance and every $b\in\Theta^N$.
+\end{definition}
+
+Thus a local rule sees driver $i$'s route options and the public FD prices, but no competing driver's routes or reports. Safety requires the same local decision to preserve the optimal cost in every compatible market, including markets with a driver removed. This class is used only to establish minimality. Safety holds for every instance, including route pools generated by the routing model. Minimality is stated relative to this broader class, because its proof constructs instances with additional drivers whose route pools need not arise from routing. A local rule reads no report, so the pruned pools are fixed before bidding and the fixed-range VCG argument in Section~\ref{sec:preliminaries} still applies. The ban on duplicates is harmless: duplicates can be merged without changing any optimal value, and Algorithm~\ref{algo:dom} never produces them (Proposition~\ref{p:dom}\ref{p:dom_nodup}).
+
+\begin{definition}[Substitutes, envelope, margin, frontier]\label{d:frontier}
+Here $b\in\Theta$ denotes a single report from driver $i$. For $r\in R_i$, the set of \emph{local substitutes} is $D(r)=\{\,r'\in R_i\cup\{\idle_i\}:\ r'\ne r,\ S_{r'}\subseteq S_r\,\}$. The \emph{FD-completion envelope} and the \emph{local margin} of $r$ are
+\[
+E_r(b)=\min_{r'\in D(r)}\bigl\{c_{r'}(b)+q(S_r\setminus S_{r'})\bigr\},
+\qquad
+\mu_r(b)=E_r(b)-c_r(b).
+\]
+The \emph{local frontier} of driver $i$ is $\Ks_i=\{\,r\in R_i:\ \mu_r(b)>0\text{ for some }b\in\Theta\,\}$, and the \emph{frontier rule} $\Pi^\star$ deletes $R_i\setminus\Ks_i$ for every driver.
+\end{definition}
+
+In words, $\mu_r(b)$ is how much route $r$ saves, at report $b$, compared with the best way of doing without $r$ that uses only driver $i$ and FD. A route belongs to the frontier if it is strictly the best local option for at least one admissible report. Since $\idle_i\in D(r)$, always $E_r(b)\le q(S_r)$. Each substitute contributes an affine cost function of the report. The following elementary result shows that, instead of checking every report in $\Theta$, it is enough to check finitely many points.
+
+\begin{lemma}[Lines and lower envelopes]\label{l:lines}
+Let $g_1,\dots,g_m$ be lines in $b$ and $E(b)=\min_j g_j(b)$ their lower envelope. Then the following hold:
+\begin{enumerate}
+\item\label{l:lines_conc}
+$E$ is continuous and piecewise linear; its \emph{breakpoints} are the values of $b$ at which the lowest line changes.
+\item\label{l:lines_max}
+For any other line $f(b) = \alpha + \beta b$, the function $E - f$ is continuous and piecewise linear with the same breakpoints as $E$. On an interval $[\underline\theta,\bar\theta]$ its maximum is attained at $\underline\theta$, at $\bar\theta$ or at a breakpoint in between.
+\item\label{l:lines_root}
+Two different lines intersect at most once. Hence, if a line is nonnegative on an interval of positive length and is not identically zero, it equals zero at no more than one point of that interval and is strictly positive everywhere else on it.
+\item\label{l:lines_cont}
+If finitely many strict inequalities between lines hold at $b$, they also hold at every $b'$ sufficiently close to $b$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(i) Between two consecutive breakpoints, $E$ equals a single line $g_j$; at each breakpoint, the two adjacent lines take the same value. Hence $E$ is continuous and piecewise linear.
+
+(ii) Between two consecutive breakpoints, $E - f$ is also a single line, so its maximum there is attained at one of the two ends. These ends are $\underline\theta$, $\bar\theta$ or breakpoints.
+
+(iii) The difference of two different lines is a nonzero line, which equals zero at no more than one point.
+
+(iv) Lines are continuous, and a strict inequality between continuous functions remains strict near $b$. With finitely many inequalities, take the smallest of the corresponding neighbourhoods.
+\end{proof}
+
+By Lemma~\ref{l:lines}\ref{l:lines_max}, membership in $\Ks_i$ is decided by evaluating $\mu_r$ at $\thl$, at $\thu$ and at the breakpoints of $E_r$ between them. Algorithm~\ref{algo:frontier} uses this test for each route.
+
+\Needspace{14\baselineskip}
+\begin{tcolorbox}[
+	left=0pt,right=0pt,top=0pt,bottom=0pt,
+	colback=blue!10!white, colframe=blue!50!white,
+  	boxrule=0.2pt,
+  	breakable]
+\renewcommand{\thealgorithm}{A1.2}
+\begin{algorithm}[Local frontier pruning]
+\label{algo:frontier}
+\setcounter{step}{0}
+\leavevmode\par\noindent
+\textbf{Input:} Pool $R_i$, the bundle $S_r$ and pair $(K_r,W_r)$ of each route, FD prices $q$, and $\Theta=[\thl,\thu]$. No report $b_i$ is read.\\
+\textbf{Output:} The local frontier $\Ks_i$.
+
+\step{}
+Set $\Ks_i=\varnothing$.
+
+\step{}\label{s:fr_loop}
+\textbf{For each} route $r\in R_i$:
+\begin{itemize}[label={},leftmargin=1.5em,nosep]
+\item Form $D(r)=\{r'\in R_i\cup\{\idle_i\}: r'\ne r,\ S_{r'}\subseteq S_r\}$. For $S_{r'}\subsetneq S_r$, routes in $\Ks_i$ suffice (Proposition~\ref{p:inloop}).
+\item For each $r'\in D(r)$, form $g_{r'}(b)=K_{r'}+q(S_r\setminus S_{r'})+bW_{r'}$.
+\item Compute $E_r=\min_{r'\in D(r)}g_{r'}$ on $\Theta$, and let $\mathcal C_r$ contain the endpoints of $\Theta$ and all breakpoints of $E_r$ in $\Theta$.
+\item \textbf{If} $\max_{b\in\mathcal C_r}\{E_r(b)-K_r-bW_r\}>0$, add $r$ to $\Ks_i$.
+\end{itemize}
+
+\step{}
+\textbf{Return} $\Ks_i$.
+\end{algorithm}
+\end{tcolorbox}
+
+
+Figure~\ref{fig:envelope} illustrates the substitute cost lines, their lower envelope and the resulting margin. A route belongs to the frontier if its margin is positive for at least one admissible report; the maximum over the report interval occurs at an endpoint or an envelope breakpoint.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{section3_fig3.png}
+% Original TikZ source retained for future edits.
+\caption{Local substitute envelope and margin.}
+\label{fig:envelope}
+\end{figure}
+
+
+\begin{example}[Twin instances]\label{ex:twin}
+A gigworker $g$ faces two orders with $q_{o_1}=15$, $q_{o_2}=45$, and $\Theta=[18,25]$. Her pool has three routes:
+\[
+r_a:\ \{o_1\},\ (6,0.6);\qquad r_b:\ \{o_2\},\ (8,0.8);\qquad r_c:\ \{o_1,o_2\},\ (11,1.2).
+\]
+\emph{Frontier.} $r_a$: its only substitute is $\idle_g$, so $E_{r_a}=q_{o_1}=15<6+0.6b$ on $\Theta$ and $r_a\notin\Ks_g$. $r_b$: $E_{r_b}=45>8+0.8b$ on $\Theta$, so $r_b\in\Ks_g$. $r_c$: at $b=18$ the three substitutes cost $61.8$ ($r_a$, $o_2$ to FD), $37.4$ ($r_b$, $o_1$ to FD) and $60$ (idle), so $E_{r_c}(18)=37.4>32.6=c_{r_c}(18)$ and $r_c\in\Ks_g$.
+
+\emph{Instance $I_0$} ($g$ alone). $r_c$ costs less than $r_b$ plus FD for $o_1$ if and only if $11+1.2b<23+0.8b$, i.e.\ $b<30$; so $r_c$ is optimal on all of $\Theta$ and $r_b$ is never used.
+
+\emph{Instance $I_1$} ($I_0$ plus a driver who serves $o_1$ at cost $0.5$). At $b=18$ the optimum is $22.4+0.5=22.9$ and uses $r_b$; without $r_b$ it is $32.6$.
+
+Deleting $r_b$ preserves the optimal value in $I_0$ but increases it in $I_1$, although driver $g$ has the same local view in both instances. This is Theorem~\ref{t:frontier}\ref{t:frontier_b} in its smallest form. Figure~\ref{fig:frontier-intuition} draws the three margins.
+\end{example}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_c1_frontier_intuition.pdf}
+\caption{Local margins in Example~\ref{ex:twin}}
+\label{fig:frontier-intuition}
+\capnote{Solid lines: reported cost $c_r(b)$; dashed: FD-completion envelope $E_r(b)$ (dotted in (c): its affine branches); grey band: $\Theta=[18,25]$. A route belongs to $\Ks$ if and only if the envelope lies strictly above its cost somewhere in $\Theta$ (shaded).}
+\end{figure}
+
+
+For $r\in\Ks_i$, a route $r'\in R_i$ with $S_r\subsetneq S_{r'}$ and $\pair(r')=\pair(r)$ is a \emph{tie route} of $r$, and $X(r)=\{S_{r'}\setminus S_r:\ r'\text{ is a tie route of }r\}$ is the set of \emph{free extensions} of $r$.
+
+Theorem~\ref{t:frontier} below rests on two lemmas. Lemma~\ref{l:substitute} shows that a deleted route can always be replaced by a kept route. Lemma~\ref{l:margin} shows that, at some report, a route $r\in\Ks_i$ is strictly cheaper than every other route of the driver with the missing orders sent to FD.
+
+\begin{lemma}[Deleted routes can be replaced by kept routes]\label{l:substitute}
+Let $\thl<\thu$. For every $r\in R_i\setminus\Ks_i$ and every $b\in\Theta$ there is $u\in\Ks_i\cup\{\idle_i\}$ with $S_u\subseteq S_r$ and $c_u(b)+q(S_r\setminus S_u)\le c_r(b)$.
+\end{lemma}
+\paragraph{Idea of the proof.} The difficulty is that a deleted route must be replaced by a route that is itself \emph{kept}: the cheapest substitute of a deleted route may be deleted as well. Fix the report $b$ and list all ways of serving the orders of $r$ with one route of the same driver plus the fixed fleet. Among the cheapest of these options, take one with the fewest orders. Every option with fewer orders is then strictly more expensive, and strict inequalities between lines survive a small change of $b$. If several routes with the same bundle tie for the cheapest option, they have different slopes $W$, so a small move of $b$ to the right (or to the left at $\thu$) makes exactly one of them strictly cheapest. At that nearby report its margin is positive, so it belongs to the frontier.
+
+\begin{proof}
+Fix $b$. For every $r'\in R_i\cup\{\idle_i\}$ with $S_{r'}\subseteq S_r$, consider
+serving $S_r$ by assigning $r'$ to driver~$i$ and paying the public price $q_o$ for
+each remaining order $o\in S_r\setminus S_{r'}$. We call $r'$ an
+\emph{option for serving $S_r$}, with total cost
+\[
+  \Phi(r') = c_{r'}(b) + q(S_r\setminus S_{r'}).
+\]
+The options include $r$ itself, with $\Phi(r)=c_r(b)$, and the idle option, with
+$\Phi(\idle_i)=q(S_r)$.
+
+Let $m$ be the smallest value of $\Phi$; among the options with $\Phi=m$ take one with
+the fewest orders, and let $T$ be its bundle. If $|T|=0$, this option is $\idle_i$, and
+$u=\idle_i$ satisfies the claim because $\Phi(\idle_i)=m\le\Phi(r)=c_r(b)$.
+
+If $|T|\ge1$, let $M_T$ be the set of options with bundle $T$ and $\Phi=m$. Take
+$r'\in M_T$. Every substitute $r''$ of $r'$ with $r''\notin M_T$ satisfies
+$S_{r''}\subseteq T\subseteq S_r$, so it is also an option for serving $S_r$.
+If $S_{r''}\subsetneq T$, then $\Phi(r'')>m$ by the minimality of $|T|$.
+If $S_{r''}=T$, then $\Phi(r'')>m$ as well, since $M_T$ contains every option
+with bundle $T$ and cost $m$. In both cases $\Phi(r'')>m=\Phi(r')$.
+Both costs include $q(S_r\setminus S_{r'})$ for the orders outside $S_{r'}$; removing it gives
+\begin{equation}\label{eq:strict}
+c_{r''}(b)+q(S_{r'}\setminus S_{r''})>c_{r'}(b).
+\end{equation}
+
+By \eqref{eq:strict}, every $r'\in M_T$ beats all its substitutes outside $M_T$ and ties at $b$ with the other routes in $M_T$. Since no two routes of $R_i$ share bundle and pair (Definition~\ref{d:local}), the routes in $M_T$ have the same bundle and the same cost at $b$, and hence different slopes $W$. If
+$b<\thu$, let $u\in M_T$ be the route with the smallest slope. For $b'>b$ close to $b$,
+$u$ is strictly cheaper than every other route of $M_T$ because its slope is the
+smallest, and the finitely many strict inequalities \eqref{eq:strict} still hold at $b'$
+(Lemma~\ref{l:lines}\ref{l:lines_cont}). So $u$ has a positive local margin $\mu_u(b')$, since at $b'$ it is strictly cheaper than all its substitutes; hence $u\in\mathcal{K}^\star_i$. If $b=\thu$,
+take the route with the largest slope and $b'<b$ instead.
+
+Consequently, $S_u=T\subseteq S_r$ and
+$c_u(b)+q(S_r\setminus T)=\Phi(u)=m\le\Phi(r)=c_r(b)$.
+\end{proof}
+
+\begin{lemma}[Each frontier route wins at some report]\label{l:margin}
+Let $R_i$ be returned by Algorithm~\ref{algo:dom}, suppose that Assumption~\ref{a:standing}\ref{a:standing_theta} holds, and let $r\in\Ks_i$ with $S:=S_r$ have no tie route. There are $b^*\in\Theta$ and $\gamma>0$ such that
+\begin{equation}\label{eq:margin}
+c_{r'}(b^*)+q(S\setminus S_{r'})\ge c_r(b^*)+\gamma\qquad\text{for every } r'\in R_i\cup\{\idle_i\},\ r'\ne r.
+\end{equation}
+\end{lemma}
+
+In words: at report $b^*$, route $r$ is the best choice for driver $i$. If driver $i$ uses
+any other route $r'$ instead, and the orders of $S$ that $r'$ does not serve are sent
+to FD, the cost increases by at least $\gamma$. This comparison ignores orders outside $S$ that $r'$ may serve; the proof of Theorem~\ref{t:frontier}\ref{t:frontier_b} below shows that their benefit is too small to offset $\gamma$.
+
+The proof compares bundle $S$ with the bundle $S_{r'}$ served by the other route $r'$, in
+three cases: $S_{r'}\subseteq S$; $S_{r'}$ misses an order of $S$ and contains an order
+outside $S$; and $S\subsetneq S_{r'}$. Figure~\ref{fig:venn} illustrates these cases; the second
+case also includes bundles disjoint from $S$, which are not shown in the figure.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{section3_fig4.png}
+% Original TikZ source retained for future edits.
+\caption{Bundle relationships in the margin argument.}
+\label{fig:venn}
+\end{figure}
+
+\paragraph{Idea of the proof.} Cases~(i) and~(ii) reduce to the definition of the margin: every alternative that leaves some order of $S$ to the fixed fleet costs at least $E_r(b)$. Case~(iii), a route that serves all orders of $S$ and more, cannot be handled by the margin, because the extra orders are not charged in this comparison. Here we only use that the cost difference of two routes with different pairs is a nonzero line, which vanishes at one report at most. Choosing $b^*$ away from these finitely many reports gives a uniform gap $\gamma$.
+
+\begin{proof}
+Since $r\in\Ks_i$, $\mu_r(\bar b)>0$ for some $\bar b\in\Theta$. The margin is continuous (Lemma~\ref{l:lines}), so $\mu_r>0$ on an interval $J\subseteq\Theta$ of positive length around $\bar b$; if $\bar b$ is an end point of $\Theta$, $J$ lies on the inner side, which is possible because $\thl<\thu$.
+
+Fix $b\in J$. We consider three cases for $r'$.
+
+\noindent\emph{(i) $S_{r'}\subseteq S$.} Then $r'$ is a substitute of $r$, so the left-hand side of \eqref{eq:margin} is at least $E_r(b)=c_r(b)+\mu_r(b)$.
+
+\noindent\emph{(ii) $S_{r'}$ misses an order of $S$ and contains an order outside $S$}, i.e.\ $T:=S\cap S_{r'}\ne S$ and $S_{r'}\not\subseteq S$. This includes the case $T=\varnothing$. By Proposition~\ref{p:dom}\ref{p:dom_down} applied to $r'$ and $T$, there is $\hat r$ with $S_{\hat r}=T$ and $c_{\hat r}(b)\le c_{r'}(b)$. As $T\ne S$, $\hat r$ is a substitute of $r$. Since $S\setminus S_{r'}=S\setminus T$,
+\[
+c_{r'}(b)+q(S\setminus S_{r'})\ge c_{\hat r}(b)+q(S\setminus T)\ge E_r(b)=c_r(b)+\mu_r(b).
+\]
+\noindent\emph{(iii) $S\subsetneq S_{r'}$.} Then $q(S\setminus S_{r'})=0$. By Proposition~\ref{p:dom}\ref{p:dom_down} with $T=S$ there is $\hat r$ with $S_{\hat r}=S$ and $c_{\hat r}(b)\le c_{r'}(b)$. If $\hat r=r$, then $c_{r'}(b)\ge c_r(b)$. If $\hat r\ne r$, then $\hat r$ is a substitute of $r$ with the same bundle, so $c_{\hat r}(b)\ge E_r(b)>c_r(b)$. In both cases the line $h_{r'}(b):=c_{r'}(b)-c_r(b)$ is nonnegative on $J$. Since $r$ has no tie route, $\pair(r')\ne\pair(r)$, so $h_{r'}$ is not identically zero, and by Lemma~\ref{l:lines}\ref{l:lines_root} it is strictly positive on $J$ except at, at most, one point.
+
+Pick $b^*\in J$ different from the finitely many exceptional points of case (iii); this is possible because $J$ has positive length. Let $\gamma$ be the minimum of $\mu_r(b^*)$ and the finitely many positive values $h_{r'}(b^*)$ in case (iii). If there is no route in case (iii), take $\gamma=\mu_r(b^*)$. In either case $\gamma>0$. Cases (i) and (ii) give \eqref{eq:margin} because $\mu_r(b^*)\ge\gamma$, and case (iii) because $h_{r'}(b^*)\ge\gamma$.
+\end{proof}
+
+\begin{theorem}[Local pruning frontier]\label{t:frontier}
+Suppose that Assumption~\ref{a:standing} holds. Then the following hold:
+\begin{enumerate}[(a)]
+\item\label{t:frontier_a}
+(Safety.) $\Pi^\star$ is safe. Moreover, $V_{-k}(R^{\Pi^\star};b)=V_{-k}(R;b)$ for every driver $k$ and every $b\in\Theta^N$.
+\item\label{t:frontier_b}
+(Indispensability.) Let $R_i$ be returned by Algorithm~\ref{algo:dom} and let $r\in\Ks_i$ have no tie route. There are an instance that contains driver $i$ with the same local view $L_i$, a report profile $b\in\Theta^N$ and a number $\gamma>0$ such that every optimal allocation assigns $r$ to $i$ and $V(R\setminus\{r\};b)\ge V(R;b)+\gamma/2$.
+\item\label{t:frontier_c}
+(Minimality.) Every safe local rule, applied to a local view whose pool is returned by Algorithm~\ref{algo:dom}, keeps every route of $\Ks_i$ that has no tie route. Hence, if no route of $\Ks_i$ has a tie route, $\Ks_i$ is the unique smallest pool that a safe local rule can retain, and $\Pi^\star$ attains it.
+\end{enumerate}
+\end{theorem}
+
+Part~\ref{t:frontier_a} holds for every instance and uses only Assumption~\ref{a:standing}\ref{a:standing_theta}. Parts~\ref{t:frontier_b} and~\ref{t:frontier_c} concern a driver $i$ whose pool is returned by Algorithm~\ref{algo:dom}. They use that this pool has no duplicate routes and is downward closed (Proposition~\ref{p:dom}\ref{p:dom_nodup}--\ref{p:dom_down}). Part~\ref{t:frontier_a} follows from Lemma~\ref{l:substitute}, part~\ref{t:frontier_b} from Lemma~\ref{l:margin}, and part~\ref{t:frontier_c} combines the two. Parts~\ref{t:frontier_b} and~\ref{t:frontier_c}, however, require one more condition: $r$ has no free extension, that is, no route of driver $i$ serves all orders of $r$ and further orders with the same pair. Section~\ref{sec:ties} treats the general case without this condition. Assuming positive fixed-fleet prices, it characterizes the smallest pool and proves that this pool is safe and that no smaller local pool is. We keep the condition in Theorem~\ref{t:frontier} because the general case does not change any result reported in Chapter~\ref{ch:results}. Tie routes occur on some of our inputs, but on every tested input the smallest pool coincides with $\Ks$ (Section~\ref{sec:experimental-setup}).
+
+\begin{proof}[Proof of Theorem~\ref{t:frontier}\ref{t:frontier_a}]
+Fix an instance, a profile $b\in\Theta^N$ and an optimal allocation $\rho^*$ for the full pools. For every driver $j$ whose route is deleted ($\rho^*_j\notin\Ks_j\cup\{\idle_j\}$), Lemma~\ref{l:substitute} gives $u_j\in\Ks_j\cup\{\idle_j\}$ with $S_{u_j}\subseteq S_{\rho^*_j}$ and $c_{u_j}(b_j)+q(S_{\rho^*_j}\setminus S_{u_j})\le c_{\rho^*_j}(b_j)$. Give $u_j$ to driver $j$ and send $S_{\rho^*_j}\setminus S_{u_j}$ to FD. Replacing each such $\rho^*_j$ by $u_j$ keeps the bundles disjoint, since $S_{u_j}\subseteq S_{\rho^*_j}$, and does not increase the cost. The new allocation uses only kept routes and costs at most $V(R;b)$. Hence $V(R^{\Pi^\star};b)\le V(R;b)$; the reverse inequality $V(R^{\Pi^\star};b)\ge V(R;b)$ holds because the pruned pools are smaller. Removing a driver $k$ gives another instance in which every remaining driver has the same local view, so the same argument applies to $V_{-k}$.
+\end{proof}
+
+\paragraph{Idea of the proof.} A local rule cannot see the other drivers. We therefore add, for every order outside $S_r$, a helper driver who serves that order almost for free. In this market, driver $i$ gains almost nothing by serving orders outside $S_r$, and Lemma~\ref{l:margin} makes $r$ her strictly best choice. Deleting $r$ then raises the optimal cost by at least $\gamma/2$, although driver $i$'s local view is unchanged.
+
+\begin{proof}[Proof of Theorem~\ref{t:frontier}\ref{t:frontier_b}]
+Put $S=S_r$, let $b^*$ and $\gamma$ be as in Lemma~\ref{l:margin}, and fix $0<\varepsilon\le\gamma/(2B)$.
+
+\emph{Construction.} The instance consists of driver $i$ with report $b^*$ and, for every order $x\notin S$, a \emph{helper} driver $j_x$ whose pool is a single route serving only $\{x\}$ with $K=\varepsilon$ and $W=0$ (so its report does not matter). These helper pools are abstract and are not asserted to arise from the physical routing model. The data $O,q,B,\Theta,R_i$ are unchanged, so driver $i$ has local view $L_i$.
+
+\emph{Evaluation.} Fix the route $r'\in R_i\cup\{\idle_i\}$ that driver $i$ receives and complete the allocation as cheaply as possible: orders of $S_{r'}$ are served by $i$; orders of $S\setminus S_{r'}$ can only go to FD, since no helper serves them; every order $x\notin S\cup S_{r'}$ is served by its helper or by FD, at cost $e_x:=\min\{\varepsilon,q_x\}\le\varepsilon$; for orders $x\in S_{r'}\setminus S$ the helper stays idle. The cheapest allocation in which $i$ receives $r'$ therefore costs
+\[
+F(r')=c_{r'}(b^*)+q(S\setminus S_{r'})+\sum_{x\notin S\cup S_{r'}}e_x,
+\qquad\text{in particular}\qquad
+F(r)=c_r(b^*)+\sum_{x\notin S}e_x.
+\]
+Subtracting, and using \eqref{eq:margin} and $|S_{r'}\setminus S|\le B$,
+\[
+F(r')-F(r)=\underbrace{c_{r'}(b^*)+q(S\setminus S_{r'})-c_r(b^*)}_{\ge\gamma}-\underbrace{\sum_{x\in S_{r'}\setminus S}e_x}_{\le B\varepsilon\le\gamma/2}\ \ge\ \frac{\gamma}{2}\qquad\text{for every }r'\ne r.
+\]
+Hence every optimal allocation gives $r$ to driver $i$, and $V(R\setminus\{r\};b)=\min_{r'\ne r}F(r')\ge F(r)+\gamma/2=V(R;b)+\gamma/2$.
+\end{proof}
+
+
+\begin{proof}[Proof of Theorem~\ref{t:frontier}\ref{t:frontier_c}]
+Suppose a local rule $\Pi$ deletes some $r\in\Ks_i$ without a tie route from a local view $L_i$ whose pool is returned by Algorithm~\ref{algo:dom}. In the instance of part~\ref{t:frontier_b}, driver $i$ has local view $L_i$, so $\Pi$ deletes $r$ there as well. Every allocation of the pruned pools is an allocation of $R\setminus\{r\}$, hence $V(R^\Pi;b)\ge V(R\setminus\{r\};b)>V(R;b)$ and $\Pi$ is not safe. So every safe local rule keeps every route of $\Ks_i$ without a tie route. If no route of $\Ks_i$ has a tie route, every safe local rule therefore deletes only routes outside $\Ks_i$; $\Pi^\star$ deletes all of them and is safe by part~\ref{t:frontier_a}.
+\end{proof}
+
+\begin{corollary}[VCG outcomes are preserved]\label{c:vcg}
+Suppose that Assumption~\ref{a:standing}\ref{a:standing_theta}--\ref{a:standing_exact} holds, let $\Ks=\bigcup_{i\in N}\Ks_i$ and $b\in\Theta^N$. Then the following hold:
+\begin{enumerate}
+\item\label{c:vcg_ic}
+The mechanism on the pruned pools is VCG on a range fixed before bidding, hence truthful and individually rational.
+\item\label{c:vcg_tie}
+If the full-pool mechanism breaks ties among optimal allocations first by using as few routes outside $\Ks$ as possible, and then by the same report-independent rule as the pruned mechanism, then both select the same allocation and every payment \eqref{eq:psp_pay} coincides.
+\item\label{c:vcg_unique}
+If the full problem has a unique optimal allocation at $b$, that allocation uses only routes of $\Ks$, and \ref{c:vcg_tie} holds under any tie-breaking rule.
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+\ref{c:vcg_ic}: This follows from the fixed-range VCG argument in Section~\ref{sec:preliminaries}.
+
+\ref{c:vcg_tie}: The proof of Theorem~\ref{t:frontier}\ref{t:frontier_a} turns every optimal allocation into one of no larger cost that uses only routes of $\Ks$. So the optimal allocations that use no route outside $\Ks$ are exactly the optimal allocations of the pruned problem; the remaining tie-breaking criteria are the same in both mechanisms. $V$ and every $V_{-k}$ coincide by Theorem~\ref{t:frontier}\ref{t:frontier_a}, so \eqref{eq:psp_pay} coincides. The first tie-breaking criterion reads no report, so the fixed-range VCG argument in Section~\ref{sec:preliminaries} also applies to the full-pool mechanism.
+
+\ref{c:vcg_unique}: If the unique optimum used a route outside $\Ks$, the replacement above would produce a different allocation of no larger cost.
+\end{proof}
+
+\subsection{Tie routes and the smallest local pool}\label{sec:ties}\label{app:ties}
+
+Theorem~\ref{t:frontier}\ref{t:frontier_b}--\ref{t:frontier_c} concerns frontier routes without a tie route. This section treats the general case. Throughout, $R_i$ is returned by Algorithm~\ref{algo:dom}, so it contains no duplicate routes and is downward closed (Proposition~\ref{p:dom}\ref{p:dom_nodup}--\ref{p:dom_down}), Assumption~\ref{a:standing} holds, and every fixed-fleet price is positive, $q_o>0$ for $o\in O$, as in both price rules of Chapter~\ref{ch:results}. We write $q_{\min}=\min_{o\in O}q_o$ and use the notation of Section~\ref{sec:stage3}. In particular, $\Ks_i$ is the local frontier of Definition~\ref{d:frontier}, and a tie route of $r$ is a route $r'\in R_i$ with $S_r\subsetneq S_{r'}$ and $\operatorname{pair}(r')=\operatorname{pair}(r)$.
+
+\paragraph{Idea.} A tie route $r'$ of a frontier route $r$ serves all orders of $r$ and some extra orders at exactly the same cost. If, in an optimal allocation, the extra orders of $r'$ are served together by one other driver or by the fixed fleet, then $r$ can be replaced by $r'$ and that service released, at no extra cost; this is why $r$ may then be unnecessary. The pool $\Ko_i$ keeps exactly the routes for which the remaining orders can be split into groups that no tie route can absorb in this way.
+
+\begin{definition}[Free extensions, smallest local pool]\label{d:app-free}
+For $r\in\Ks_i$, the set of \emph{free extensions} of $r$ is $X(r)=\{S_{r'}\setminus S_r:\ r'\text{ is a tie route of }r\}$. The pool $\Ko_i$ contains the routes $r\in\Ks_i$ whose remaining orders can be partitioned into \emph{groups} $G_1,\dots,G_m$, i.e.\ subsets of $O\setminus S_r$, such that
+\[
+O\setminus S_r=G_1\cup\dots\cup G_m,\qquad |G_k|\le B\quad\text{and}\quad G_k\notin X(r)\qquad(k=1,\dots,m).
+\]
+If $S_r=O$, nothing remains to split and $r\in\Ko_i$.
+\end{definition}
+
+Every route of $\Ks_i$ without a tie route belongs to $\Ko_i$, because the partition into single orders avoids $X(r)=\varnothing$. Hence $\Ko_i=\Ks_i$ whenever no route of $\Ks_i$ has a tie route.
+
+For example, let $O=\{1,\dots,6\}$, $B=3$, $S_r=\{1,2\}$ and $S_{r'}=\{1,2,3\}$ for a tie route $r'$, so $X(r)=\{\{3\}\}$. The split $G_1=\{3\}$, $G_2=\{4,5,6\}$ fails, since $G_1\in X(r)$: $r'$ serves $G_1$ together with $S_r$ at no extra cost. The split $G_1=\{3,5,6\}$, $G_2=\{4\}$ does not fail: $G_1$ is not a free extension, so $r'$ cannot replace $r$ while $G_1$ is served as a whole. Hence $r\in\Ko_i$. A route is removed only if every split fails; this would happen if order~3 were the only order outside $S_r$.
+
+\begin{theorem}[Smallest local pool]\label{t:app-ties}
+Let $\Pi^\circ$ delete $R_i\setminus\Ko_i$ from every local view whose pool is returned by Algorithm~\ref{algo:dom}, and $R_i\setminus\Ks_i$ from any other local view. Then the following hold.
+\begin{enumerate}
+\item[(a)] (Safety.) $\Pi^\circ$ is safe, and $V_{-k}(R^{\Pi^\circ};b)=V_{-k}(R;b)$ for every driver $k$ and every $b\in\Theta^N$.
+\item[(b)] (Indispensability.) Let $r\in\Ko_i$. There are an instance that contains driver $i$ with the same local view $L_i$, a report profile $b\in\Theta^N$ and a number $\gamma'>0$ such that every optimal allocation assigns $r$ to $i$ and $V(R\setminus\{r\};b)\ge V(R;b)+\gamma'$.
+\item[(c)] (Minimality.) Every safe local rule, applied to a local view whose pool is returned by Algorithm~\ref{algo:dom}, deletes only routes outside $\Ko_i$. Hence $\Ko_i$ is the unique smallest pool that a safe local rule can retain, and $\Pi^\circ$ attains it.
+\end{enumerate}
+\end{theorem}
+
+\begin{lemma}[Tie routes]\label{l:app-ties}
+Let $r\in\Ks_i$ and $S=S_r$. Then the following hold.
+\begin{enumerate}
+\item[(i)] If $r'\in R_i$, $S\subsetneq S_{r'}$ and $\operatorname{pair}(r')\le\operatorname{pair}(r)$, then $r'$ is a tie route of $r$.
+\item[(ii)] Every nonempty subset of a free extension of $r$ is a free extension of $r$.
+\item[(iii)] Every tie route of $r$ belongs to $\Ks_i$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(i): By Proposition~\ref{p:dom}\ref{p:dom_down} there is $\hat r$ with $S_{\hat r}=S$ and $\operatorname{pair}(\hat r)\le\operatorname{pair}(r')\le\operatorname{pair}(r)$. If $\hat r\ne r$, then $\hat r\in D(r)$ and $c_{\hat r}(b)\le c_r(b)$ for every $b\ge0$, so $\mu_r\le0$ on $\Theta$, which contradicts $r\in\Ks_i$. Hence $\hat r=r$ and $\operatorname{pair}(r')=\operatorname{pair}(r)$.
+
+(ii): Let $r'$ be a tie route of $r$ and $\varnothing\ne Y\subseteq S_{r'}\setminus S$. Proposition~\ref{p:dom}\ref{p:dom_down} gives a route with bundle $S\cup Y$ and pair at most $\operatorname{pair}(r')=\operatorname{pair}(r)$. By (i), it is a tie route of $r$, so $Y$ is a free extension of $r$.
+
+(iii): Let $r'$ be a tie route of $r$, $S'=S_{r'}$ and $X=S'\setminus S$, so that $c_{r'}=c_r$. Since $\mu_r$ is continuous (Lemma~\ref{l:lines}) and positive somewhere on $\Theta$, it is positive on an interval $J\subseteq\Theta$ of positive length. Let $v\in D(r')$ and $T=S_v\cap S$. Proposition~\ref{p:dom}\ref{p:dom_down} gives $\hat v\in R_i\cup\{\mathbf 0_i\}$ with $S_{\hat v}=T$ and $c_{\hat v}\le c_v$, so
+\[
+c_v(b)+q(S'\setminus S_v)\ge c_{\hat v}(b)+q(S\setminus T)+q(X\setminus S_v).
+\]
+If $T\ne S$, then $\hat v\in D(r)$, and the right-hand side is at least $E_r(b)>c_r(b)$ for $b\in J$. If $T=S$, then $\hat v=r$ or $\hat v\in D(r)$, so $c_v\ge c_{\hat v}\ge c_r$ on $J$. If moreover $X\not\subseteq S_v$, the inequality is strict on $J$ because $q(X\setminus S_v)>0$; otherwise $S_v=S'$ and $v\ne r'$, so $\operatorname{pair}(v)\ne\operatorname{pair}(r')$ and the nonnegative line $c_v-c_{r'}$ vanishes at most once on $J$ (Lemma~\ref{l:lines}\ref{l:lines_root}). Choosing $b\in J$ outside these finitely many points gives $c_v(b)+q(S'\setminus S_v)>c_{r'}(b)$ for every $v\in D(r')$, so $\mu_{r'}(b)>0$ and $r'\in\Ks_i$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{t:app-ties}(a)]
+Fix an instance and $b\in\Theta^N$. The proof of Theorem~\ref{t:frontier}\ref{t:frontier_a} gives an optimal allocation for the full pools that uses only routes of $\Ks$. Suppose that a driver $i$ whose pool is returned by Algorithm~\ref{algo:dom} receives $r\in\Ks_i\setminus\Ko_i$. The bundles of the other drivers, each with at most $B$ orders, and the single orders sent to FD form a partition of $O\setminus S_r$ into groups of at most $B$ orders. Since $r\notin\Ko_i$, some group $P$ is a free extension of $r$; let $r'$ be a tie route with $S_{r'}=S_r\cup P$, so that $r'\in\Ks_i$ by Lemma~\ref{l:app-ties}(iii). Give $r'$ to driver $i$ and release the driver or the FD service that served $P$. The cost of driver $i$ is unchanged and the released cost is nonnegative, so the new allocation is optimal and uses only routes of $\Ks$. Each such step reduces the number of drivers who receive a route plus the number of orders sent to FD, so repeating it ends with an optimal allocation that uses only routes kept by $\Pi^\circ$. Hence $V(R^{\Pi^\circ};b)\le V(R;b)$, and the reverse inequality holds because the pruned pools are smaller. Removing a driver $k$ gives another instance in which every remaining driver has the same local view, so the same argument applies to $V_{-k}$.
+\end{proof}
+
+\begin{lemma}[Margin against routes other than tie routes]\label{l:app-margin}
+Let $r\in\Ks_i$ and $S=S_r$. There are $b^*\in\Theta$ and $\gamma>0$ such that
+\begin{equation}\label{eq:app-margin}
+\begin{aligned}
+c_{r'}(b^*)+q(S\setminus S_{r'})\ge c_r(b^*)+\gamma\qquad&\text{for every } r'\in R_i\cup\{\mathbf 0_i\},\ r'\ne r,\\
+&\text{that is not a tie route of } r.
+\end{aligned}
+\end{equation}
+\end{lemma}
+\begin{proof}
+The proof of Lemma~\ref{l:margin} applies with one change. In its case (iii), $S\subsetneq S_{r'}$, the line $c_{r'}-c_r$ is nonnegative on $J$; it is not identically zero because $r'$ is not a tie route of $r$, so $\operatorname{pair}(r')\ne\operatorname{pair}(r)$. Cases (i) and (ii) do not use the absence of tie routes.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{t:app-ties}(b)]
+Put $S=S_r$, let $b^*$ and $\gamma$ be as in Lemma~\ref{l:app-margin}, let $\mathcal P$ be a partition of $O\setminus S$ into groups of at most $B$ orders, none of which is a free extension of $r$, and fix $0<\varepsilon\le\min\{\gamma,q_{\min}\}/(2B)$.
+
+\emph{Construction.} The instance consists of driver $i$ with report $b^*$ and, for every group $P\in\mathcal P$, a \emph{helper} driver $j_P$ whose pool is a single route serving $P$ with $K=\varepsilon$ and $W=0$ (so its report does not matter). These helper pools are abstract and are not asserted to arise from the physical routing model. The data $O,q,B,\Theta,R_i$ are unchanged, so driver $i$ has local view $L_i$.
+
+\emph{Evaluation.} Fix the route $r'\in R_i\cup\{\mathbf 0_i\}$ that driver $i$ receives, put $Z=S_{r'}\setminus S$, and complete the allocation as cheaply as possible. A helper $j_P$ can serve $P$ only if $P\cap Z=\varnothing$, and then it does, since $\varepsilon<q(P)$. The other orders not served by $i$ go to FD: those of $S\setminus S_{r'}$, and those of $P\setminus Z$ for every group $P$ that meets $Z$. The cheapest allocation in which $i$ receives $r'$ therefore costs
+\[
+\begin{aligned}
+F(r')&=c_{r'}(b^*)+q(S\setminus S_{r'})+\sum_{P\cap Z=\varnothing}\varepsilon+\sum_{P\cap Z\ne\varnothing}q(P\setminus Z),\\
+F(r)&=c_r(b^*)+\varepsilon|\mathcal P|\quad\text{in particular},
+\end{aligned}
+\]
+where the sums run over $P\in\mathcal P$. At most $|Z|\le B$ groups meet $Z$, so
+\[
+F(r')-F(r)\ge c_{r'}(b^*)+q(S\setminus S_{r'})-c_r(b^*)-B\varepsilon+\sum_{P\cap Z\ne\varnothing}q(P\setminus Z).
+\]
+If $r'$ is not a tie route of $r$, the first three terms are at least $\gamma$ by \eqref{eq:app-margin}, so $F(r')-F(r)\ge\gamma-B\varepsilon\ge\gamma/2$. If $r'$ is a tie route of $r$, they cancel, and $Z$ is a free extension of $r$. If every group that meets $Z$ were contained in $Z$, then $Z$ would be a union of groups, each of which would be a free extension by Lemma~\ref{l:app-ties}(ii), contrary to the choice of $\mathcal P$. Hence $P\setminus Z\ne\varnothing$ for some group $P$ that meets $Z$, and $F(r')-F(r)\ge q_{\min}-B\varepsilon\ge q_{\min}/2$.
+
+With $\gamma'=\min\{\gamma,q_{\min}\}/2$, $F(r')\ge F(r)+\gamma'$ for every $r'\ne r$. Hence every optimal allocation gives $r$ to driver $i$, and $V(R\setminus\{r\};b)=\min_{r'\ne r}F(r')\ge V(R;b)+\gamma'$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{t:app-ties}(c)]
+Suppose a local rule $\Pi$ deletes some $r\in\Ko_i$ from a local view $L_i$ whose pool is returned by Algorithm~\ref{algo:dom}. In the instance of part (b), driver $i$ has local view $L_i$, so $\Pi$ deletes $r$ there as well. Every allocation of the pruned pools is an allocation of $R\setminus\{r\}$, hence $V(R^\Pi;b)\ge V(R\setminus\{r\};b)>V(R;b)$ and $\Pi$ is not safe. So every safe local rule deletes only routes outside $\Ko_i$; $\Pi^\circ$ deletes all of them and is safe by part (a).
+\end{proof}
+
+The following proposition shows that a route can lie in $\Ks_i\setminus\Ko_i$ only in narrow cases.
+
+\begin{proposition}[Conditions for membership in $\Ko_i$]\label{p:app-kss}
+Let $r\in\Ks_i$ and $n=|O\setminus S_r|$. Then $r\in\Ko_i$ in each of the following cases:
+\begin{enumerate}
+\item[(i)] $r$ has no tie route;
+\item[(ii)] $|S_r|\ge2$ and $n\ge(B-|S_r|+1)(B-|S_r|)$;
+\item[(iii)] $|S_r|=1$, and either $n$ is a multiple of $B$ or some order outside $S_r$ is not a free extension of $r$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i): The partition into single orders avoids $X(r)=\varnothing$. For the other cases, put $k=B-|S_r|+1$. A tie route serves at most $B$ orders, so no set of $k$ or more orders is a free extension of $r$.
+
+(ii): Here $k+1\le B$. Write $n=mk+s$ with $0\le s<k$. Since $n\ge k(k-1)$, $m\ge k-1\ge s$, so $O\setminus S_r$ can be partitioned into $m-s$ groups of $k$ orders and $s$ groups of $k+1$ orders, none of which is a free extension.
+
+(iii): Here $k=B$. Write $n=mB+s$ with $0\le s<B$. If $s=0$, take $m$ groups of $B$ orders. Otherwise, take $m$ groups of $B$ orders and one group of $s$ orders that contains an order $o$ such that $\{o\}$ is not a free extension; by Lemma~\ref{l:app-ties}(ii), this group is not a free extension either.
+\end{proof}
+
+On the inputs of Chapter~\ref{ch:results}, $n\ge40$ and $B\le5$, so case (ii) covers every route that serves at least two orders. Section~\ref{sec:experimental-setup} reports that no route of $\Ks$ lies outside $\Ko$ on any tested input; Theorem~\ref{t:frontier} and Theorem~\ref{t:app-ties} therefore describe the same pools there.
+
+
+
+\subsection{A limit of local information: the price of locality}\label{sec:pol}
+
+\begin{remark}[Price of locality]\label{r:pol}
+Theorem~\ref{t:frontier} characterizes the routes that a safe local rule must retain, but a retained route need not be used in any optimal allocation of a given market. Theorem~\ref{t:app-pol} below gives a Euclidean instance with $n$ orders, one gigworker $g$ and $n$ occasional drivers in which all $\sum_{k=1}^{B}\binom nk$ routes of $g$, a number that grows as $n^B$, belong to $\Ks_g$ and have no tie route, so every safe local rule keeps them, while no optimal allocation assigns a route to $g$ at any report profile in $\Theta^N$. The instance is stylized, but it shows that the minimality in Theorem~\ref{t:frontier}\ref{t:frontier_c} is relative to rules that read only the data of one driver.
+\end{remark}
+
+The following theorem makes Remark~\ref{r:pol} precise. Assumption~\ref{a:standing}\ref{a:standing_theta} holds, $\Theta=[\underline\theta,\overline\theta]$ with $0\le\underline\theta<\overline\theta$, and $B\ge1$ is fixed.
+
+\begin{theorem}\label{t:app-pol}
+For every $n\ge B$ there is a Euclidean instance $I_n$ with $n$ orders, one gigworker $g$ and $n$ occasional drivers $\omega_1,\dots,\omega_n$, so that the number of occasional drivers equals the number of orders and $N=\{g,\omega_1,\dots,\omega_n\}$, such that the following hold:
+\begin{enumerate}[(i)]
+\item $R_g$ contains exactly one route for each bundle of at most $B$ orders, all of them in $\Ks_g$ and none with a tie route. Hence every safe local rule keeps $\sum_{k=1}^{B}\binom nk$ routes of $g$, a number that grows as $n^B$;
+\item for every report profile $b\in\Theta^N$, no optimal allocation assigns a route to $g$.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Idea.} All orders share one pickup point and one delivery point. The gigworker can serve any bundle along the same path, and every bundle beats the fixed fleet locally, so all her routes belong to the frontier. But each occasional driver already travels from the pickup point to the delivery point and can take one order at almost no extra distance; together the occasional drivers are always cheaper than the gigworker. The gigworker's frontier is therefore large, yet useless in this market, and only information about the other drivers could reveal it.
+
+\emph{Construction.} All $n$ orders are picked up at the same point $P$ and delivered at the same point $D$, with $d(P,D)=\ell>0$, release time $0$, non-binding deadlines, service time $s>0$ (minutes) per stop and a common fixed-fleet price $q_0$. Travel takes place at a constant positive speed, and the gigworker's availability is also non-binding. The gigworker starts at $A$, with $d(A,P)=a$, at time $0$, with distance coefficient $\kappa>0$. Each occasional driver travels from $P$ to $D$, departs at time $0$ and has detour budget $2s$. Let $T_0=\tau(A,P)+\tau(P,D)$. The parameters satisfy
+\begin{align}
+&q_0>2s\,\overline\theta/60, \tag{C1}\label{eq:app-C1}\\
+&\kappa(a+\ell)+\underline\theta\,(T_0+2s)/60<q_0, \tag{C2}\label{eq:app-C2}\\
+&\kappa(a+\ell)>B\,(\overline\theta-\underline\theta)\,2s/60. \tag{C3}\label{eq:app-C3}
+\end{align}
+For example, $B=3$, $s=2$~min, $\Theta=[18,25]$, $\kappa=0.5$, $a=2$~km, $\ell=6$~km, speed $20$~km/h and $q_0=20$ give $T_0=24$~min and (C1)~$20>1.67$, (C2)~$12.4<20$, (C3)~$4>1.4$. With these numbers (C3) holds for $B\le8$.
+
+\begin{proof}
+For a bundle $S$ with $|S|=k\le B$, every sequence that performs all pickups at $P$ before all deliveries at $D$ has length $a+\ell$ and completion time $T_0+2sk$ (no waiting). Every other sequence returns from $D$ to $P$ at least once, so it is at least $2\ell$ longer and finishes later. By Proposition~\ref{p:dom}\ref{p:dom_nodup}, $R_g=\{r_S\}$ with $K_{r_S}=\kappa(a+\ell)$ and $W_{r_S}=(T_0+2sk)/60$, one route per bundle. No route of $g$ has a tie route: a feasible route with $j$ trips from $P$ to $D$ has length $a+(2j-1)\ell$ and working time $(\tau(A,P)+(2j-1)\tau(P,D)+2sk)/60$, so two routes with the same pair have the same $j$ and the same number $k$ of orders.
+
+Take $b=\underline\theta$ and a bundle $S$ with $|S|=k$. The substitutes of $r_S$ are $r_{S'}$ for $\varnothing\ne S'\subsetneq S$ and the idle route $0_g$. For the former,
+\[
+c_{r_{S'}}(b)+q_0(k-|S'|)-c_{r_S}(b)=(k-|S'|)\bigl(q_0-2sb/60\bigr)>0
+\]
+by \eqref{eq:app-C1}, since the two routes have the same $K$ and differ by $2s(k-|S'|)$ minutes of working time. For the idle route,
+\[
+q_0k-c_{r_S}(b)=\bigl(q_0-c_{r_{\{x\}}}(b)\bigr)+(k-1)\bigl(q_0-2sb/60\bigr)>0
+\]
+by \eqref{eq:app-C2} and \eqref{eq:app-C1}, where $r_{\{x\}}$ is any single-order route. Hence $\mu_{r_S}(\underline\theta)>0$, so $r_S\in\Ks_g$, and since $r_S$ has no tie route, Theorem~\ref{t:frontier}\ref{t:frontier_c} shows that every safe local rule keeps it. This proves (i).
+
+To prove (ii), observe that each $\omega_j$ can serve any single order with zero extra distance and extra time $2s$, and cannot serve two orders, which would need an extra time of at least $4s$. Take an allocation in which $g$ serves $r_S$ with $|S|=k$. The $n-k$ orders outside $S$ occupy at most $n-k$ occasional drivers, so at least $k$ of them are idle. Give the orders of $S$ to $k$ idle occasional drivers and make $g$ idle. The reported cost changes by at most
+\[
+-c_{r_S}(b_g)+k\,\overline\theta\,\frac{2s}{60}
+\le-\kappa(a+\ell)-\underline\theta\,\frac{T_0+2sk}{60}+k\,\overline\theta\,\frac{2s}{60}
+\le-\kappa(a+\ell)+B(\overline\theta-\underline\theta)\frac{2s}{60}<0
+\]
+by \eqref{eq:app-C3}. So no allocation that uses a route of $g$ is optimal. This proves (ii).
+\end{proof}
+
+
+
+
+\subsection{Computing the frontier during route generation}
+\label{sec:combined}
+
+
+Algorithm~\ref{algo:overview} brings together the route-generation and local pruning steps described in Algorithms~\ref{algo:dom} and~\ref{algo:frontier}. A route serving $k$ orders is completed at iteration $2k$, so the alternatives for a bundle can be tested together. The following proposition explains why the test needs only the retained routes from smaller bundles.
+
+\begin{proposition}[The frontier can be computed inside the loop]\label{p:inloop}
+Let $\thl<\thu$, let $R_i$ have no two routes with the same bundle and pair, and let $R_i(S)$ be its routes with bundle $S$. Examine the bundles in order of nondecreasing size and accept a route $r\in R_i(S)$ if and only if $\mu'_r(b)>0$ for some $b\in\Theta$, where $\mu'_r$ is the margin of Definition~\ref{d:frontier} computed over the restricted set of substitutes
+\[
+D'(r)=\{\idle_i\}\ \cup\bigcup_{S'\subsetneq S}\mathcal K'(S')\ \cup\ \bigl(R_i(S)\setminus\{r\}\bigr),
+\]
+and $\mathcal K'(S')$ is the set of routes already accepted for the bundle $S'$. Then the accepted routes are exactly $\Ks_i$.
+\end{proposition}
+\begin{proof}
+By induction on $|S|$; assume $\mathcal K'(S')=\Ks_i\cap R_i(S')$ for every bundle with fewer orders than $S$, and let $r\in R_i(S)$. Since $D'(r)\subseteq D(r)$, the restricted envelope is no lower than $E_r$, so $\mu'_r\ge\mu_r$; if $r\in\Ks_i$, then $\mu'_r(b)>0$ for some $b$ and $r$ is accepted. If $r\notin\Ks_i$, fix $b\in\Theta$. Lemma~\ref{l:substitute} gives $u\in\Ks_i\cup\{\idle_i\}$, $u\ne r$, with $S_u\subseteq S$ and $c_u(b)+q(S\setminus S_u)\le c_r(b)$. Either $u=\idle_i$; or $S_u\subsetneq S$, and then $u\in\Ks_i\cap R_i(S_u)=\mathcal K'(S_u)$ by induction; or $S_u=S$ and $u\in R_i(S)\setminus\{r\}$. In every case $u\in D'(r)$, so $\mu'_r(b)\le0$. As $b$ was arbitrary, $r$ is rejected.
+\end{proof}
+
+
+\paragraph{Integrated construction and allocation.}
+The combined procedure follows the label-generation loop of Algorithm~\ref{algo:dom}. After Step~\ref{s:dom_pareto}, apply the envelope test of Algorithm~\ref{algo:frontier} to each completed bundle, using the restricted substitute set $D'(r)$ in Proposition~\ref{p:inloop}. Keep all same-bundle alternatives available until every route in that bundle has been tested; testing a route must not change the alternatives used to test the others. Once the tests are complete, retain only the accepted routes for comparisons with larger bundles. Continue extending the surviving labels according to Step~\ref{s:dom_extend}: rejecting a completed route at the frontier stage does not justify discarding a partial-route label. Proposition~\ref{p:inloop} guarantees that this integrated construction returns exactly $\Ks_i$ while avoiding storage of the entire completed-route pool $R_i$.
+
+The platform performs this construction independently for each driver before collecting reports. It then solves the winner-determination and driver-removal problems from Section~\ref{sec:preliminaries} on the retained pools and applies the Clarke-pivot payment rule. Proposition~\ref{p:dom} and Theorem~\ref{t:frontier} preserve the base and removal values of the full feasible pools over $\Theta^N$. Equality of the selected allocation and its payments additionally requires the compatible tie-breaking specified in Corollary~\ref{c:vcg}.
+
+The safety guarantees concern the mathematical comparisons stated in the algorithms. In a floating-point implementation, feasibility and dominance tolerances and the threshold for a strictly positive frontier margin must be specified separately; a positive tolerance does not automatically inherit the exact-arithmetic guarantees near a decision boundary.
+
+
+\subsection{Further remarks on the local frontier}
+
+\begin{remark}[What local pruning cannot do]\label{rem:scope}
+Theorem~\ref{t:frontier} guarantees safety, not that $\Ks$ is small, and Theorem~\ref{t:app-pol} shows that it can be large. Rules outside the local class may keep fewer routes, but they must reason about the other drivers, and this is computationally hard. Even the optimal value is hard to evaluate: give one driver for every 3-element set of orders a single route of cost zero serving this set, and let $q_o=1$ for every order. Then $V(R;b)=0$ if and only if the 3-sets contain an exact cover of $O$, which is NP-complete to decide when $B\ge3$. A local rule avoids this reasoning by construction.
+\end{remark}
+
+\begin{remark}[Effect of the fixed-fleet prices and of $\Theta$]\label{rem:monotone}
+Every substitute line in the envelope $E_r$ is nondecreasing in every price $q_o$, while $c_r$ does not depend on $q$. Hence $\mu_r$ is nondecreasing in $q$, and the frontier can only grow when the fixed-fleet prices increase. Likewise, enlarging $\Theta$ can only add reports at which $\mu_r>0$, so the frontier can only grow with $\Theta$. Local pruning is therefore strongest when the fixed fleet is cheap and the announced interval is narrow; Section~\ref{sec:atlanta} illustrates the first effect.
+\end{remark}
+
+\begin{remark}[Interpretation through reduced costs]\label{rem:lp}
+In the linear relaxation of~\eqref{eq:psp_wdp}, let $\pi_o$ be the dual values of the order constraints~\eqref{eq:psp_wdp_cover} and $\sigma_i\le0$ that of the driver constraint~\eqref{eq:psp_wdp_driver}. The FD variables impose $\pi_o\le q_o$. If $S_{r'}\subseteq S_r$ and $c_r(b)\ge c_{r'}(b)+q(S_r\setminus S_{r'})$, then, since both routes belong to driver $i$, the term $\sigma_i$ cancels and the reduced costs satisfy
+\[
+\bar c_r-\bar c_{r'}=c_r(b)-c_{r'}(b)-\pi(S_r\setminus S_{r'})\ge\sum_{o\in S_r\setminus S_{r'}}(q_o-\pi_o)\ge0
+\]
+for every dual vector with $\pi\le q$. By Lemma~\ref{l:substitute}, a route outside the frontier therefore never has a smaller reduced cost than some kept route of the same driver, over the whole dual region allowed by the fixed fleet. This links the frontier to the column-dominance and redundancy concepts used in column generation \citep{lubbecke2005selected}, with the difference that the comparison must hold for every admissible report and for the integer problems, not only for one linear relaxation.
+\end{remark}

@@ -1,0 +1,69 @@
+% Public and private inputs enter the workflow at different stages.
+\begin{tikzpicture}[
+  font=\footnotesize\setstretch{1.08},
+  card/.style={rounded corners=2pt, inner xsep=9pt, inner ysep=7pt, align=left},
+  public card/.style={card, draw=systemBlue!40, fill=systemBlue!6},
+  private card/.style={card, draw=systemTeal!45, fill=systemTeal!6},
+  clearing/.style={card, draw=systemTeal!40, fill=systemTeal!6,
+    text width=7.85cm, minimum height=13mm},
+  flow/.style={-{Stealth[length=2mm]}, draw=systemInk, line width=.55pt},
+  stage/.style={anchor=west, font=\footnotesize\bfseries, inner sep=0pt},
+  result/.style={anchor=north west, align=left, inner sep=0pt}]
+\definecolor{systemBlue}{HTML}{255573}
+\definecolor{systemTeal}{HTML}{19645D}
+\definecolor{systemInk}{HTML}{354650}
+
+\node[stage,text=systemBlue] at (0,0) {Before reports};
+\node[public card,anchor=north west,text width=5.6cm] (public) at (0,-.34) {%
+  \textbf{Public inputs}\\[2pt]
+  \textbf{Orders} \enspace Pickup and delivery points, time windows, service times\\[2pt]
+  \textbf{Drivers} \enspace Origin, departure time, availability deadline (GW), destination and detour allowance (OD)\\[2pt]
+  \textbf{Travel} \enspace Distance and time matrices\\[2pt]
+  \textbf{Parameters} \enspace Fixed-fleet prices \(q_o\), bundle cap \(B\), announced report domain, and cost per km \(\kappa\) (Part I)};
+
+\node[public card,anchor=west,text width=7.65cm,minimum height=17mm] (generate) at (6.7,-2.35) {%
+  \textbf{Build each driver's route pool}\\[2pt]
+  Algorithm~\ref{algo:overview} generates feasible routes with label dominance and keeps the local frontier.};
+\node[card,below=5mm of generate,minimum width=8.28cm,minimum height=8mm,
+    fill=systemBlue,text=white,font=\footnotesize\bfseries,align=center]
+  (fix) {Fix the route pools};
+\draw[flow] (public.east |- generate.west) -- (generate.west);
+\draw[flow] (generate.south) -- (generate.south |- fix.north);
+
+\node[stage,text=systemTeal,anchor=north west,yshift=-4mm] (after)
+  at (public.south west) {After the pools are fixed};
+\node[private card,anchor=north west,text width=5.6cm,yshift=-2mm]
+  (reports) at (after.south west) {%
+    \textbf{Collect private reports}\\[2pt]
+    One per driver\\[2pt]
+    Part I \(\ b_i\in\Theta\)\\
+    Part II \(\ (a_i,b_i)\in\Theta^2\)};
+\coordinate (clearing column) at (6.7,0);
+\node[clearing,anchor=north west,text width=7.65cm] (solve)
+  at (clearing column |- reports.north) {%
+  \textbf{Determine the winners}\\[2pt]
+  Use the reports to price routes in the fixed pools. Solve the winner-determination problem exactly.};
+\node[clearing,below=4mm of solve,text width=7.65cm] (pay) {%
+  \textbf{Compute Clarke-pivot payments}\\[2pt]
+  Remove each winner in turn and solve again.};
+\draw[flow] (reports.east |- solve.west) -- (solve.west);
+\draw[flow] (fix.south) -- (fix.south |- solve.north);
+\draw[flow] (solve.south) -- (pay.north);
+
+\coordinate (left edge) at (0,0);
+\coordinate (output top) at ([yshift=-4mm]left edge |- pay.south);
+\begin{scope}[shift={(output top)}]
+\draw[rounded corners=2pt,draw=systemInk!40,fill=systemInk!4]
+  (0,0) rectangle (14.98,-2.18);
+\node[stage,text=systemInk] at (.25,-.31) {Outputs};
+\node[result,text width=4cm] at (.25,-.63) {%
+  \textbf{Allocation}\\[2pt] Driver routes and orders assigned to the fixed fleet};
+\node[result,text width=3.1cm] at (4.61,-.63) {%
+  \textbf{Payments}\\[2pt] Payment to every driver};
+\node[result,text width=3cm] at (8.08,-.63) {%
+  \textbf{Optimal value}\\[2pt] Minimum reported cost};
+\node[result,text width=3.2cm] at (11.5,-.63) {%
+  \textbf{Run statistics}\\[2pt] Pool sizes and times};
+\end{scope}
+\draw[flow] (pay.south) -- (pay.south |- output top);
+\end{tikzpicture}

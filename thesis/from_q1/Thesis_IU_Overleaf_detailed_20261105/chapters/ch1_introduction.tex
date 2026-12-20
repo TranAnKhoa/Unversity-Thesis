@@ -1,0 +1,161 @@
+% =====================================================================
+\chapter{INTRODUCTION}
+\label{ch:intro}
+% =====================================================================
+
+\section{Background}
+\label{sec:background}
+
+The last mile, the final leg from a pickup point to the customer, is widely regarded as the most expensive and least efficient part of a parcel's journey, and it has attracted a large body of operational research on new delivery concepts \citep{boysen2021lastmile}. The pressure on last-mile systems keeps growing with online shopping: U.S.\ retail e-commerce sales grew by 12.2\% year on year according to estimates of the U.S.\ Census Bureau.\footnote{Second quarter of 2026 compared with the second quarter of 2025, seasonally adjusted. U.S. Census Bureau, \emph{Quarterly Retail E-Commerce Sales: Second Quarter 2026}, release CB26-133, 18 August 2026, \url{https://www.census.gov/retail/mrts/www/data/pdf/ec_current.pdf} (accessed 18 November 2026).} One response is \emph{crowdsourced delivery}, or crowdshipping: instead of relying only on employed drivers, a platform hands orders to independent drivers who are paid per task. Reviews of the field document both the growth of such platforms and the new planning problems they create, because the people who deliver are not employees and their capacity and costs are not under the platform's control \citep{alnaggar2021crowdsourced,savelsbergh2022challenges,savelsbergh2024update}. Crowdshipping is also studied as a lever for more sustainable urban logistics, since parcels can ride along on trips that take place anyway \citep{mohri2023crowdshipping}.
+
+A delivery platform can combine three sources of capacity, summarised in Table~\ref{tab:classes}:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item a \emph{fixed-price delivery option} (FD), for example a contracted fleet, which serves any order at a known, published price;
+\item \emph{gigworkers} (GW), who perform deliveries during an availability period without a pre-committed personal destination; a gigworker's route ends at its last delivery;
+\item \emph{occasional drivers} (OD), who carry parcels along a personal trip toward their own destination, subject to a detour budget \citep{archetti2016occasional,arslan2019crowdsourced,li2026auction}.
+\end{itemize}
+The distinction between trip-based and work-based participation follows \citet{luy2024hybrid}.
+
+\begin{table}[htbp]
+\centering
+\caption{The three sources of last-mile capacity considered in this thesis}
+\label{tab:classes}
+\small
+\begin{tabular}{P{2.5cm}P{4.3cm}P{2.0cm}P{5.0cm}}
+\toprule
+Class & Route geometry & Strategic? & Private information\\
+\midrule
+Gigworker (GW) & Starts at her location, ends at the last delivery, within her availability period & Yes & Value of time (Part~I); also cost per km (Part~II)\\
+Occasional driver (OD) & From origin to personal destination, limited by a detour allowance & Yes & Value of time (Part~I); also cost per km (Part~II)\\
+Fixed-price delivery (FD) & Not routed in the model; serves any order & No & None: public price $q_o$ per order\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The fixed-price option has a known price; the two crowd classes do not. How much an hour of work is worth to a driver, her \emph{value of time}, and how much a kilometre costs her vehicle are private information, and together they determine her cost of serving a route. A platform that pays drivers what they claim invites them to overstate it. Auctions let drivers report their costs and give the platform a basis for choosing assignments and payments \citep{chen2023truthful,zou2023mechanisms,li2026auction}. The classical remedy for strategic reporting is the Vickrey--Clarke--Groves (VCG) mechanism \citep{vickrey1961counterspeculation,clarke1971multipart,groves1973incentives}: the platform selects the allocation that minimises total reported cost and pays each winner her cost plus her externality on the others. Reporting the true cost is then a dominant strategy, that is, the best action for a driver whatever the others report \citep{nisan2007agt}.
+
+\section{Problem Statement}
+\label{sec:problem}
+
+\subsection{The need for a route pool fixed before bidding}
+
+For VCG to remain truthful, the set of routes among which the platform chooses must be fixed \emph{before} any report is seen, and every optimisation must be solved exactly \citep{nisan2007computationally}. If the platform let the reports influence which routes are generated, for example through column generation, whose pricing step depends on the reported costs, a driver could change the set of available routes by changing her report, and truthfulness would no longer be guaranteed.
+
+\subsection{The pool is the bottleneck}
+
+The price of this requirement is the size of the route pool. Payments depend on the optimal allocation cost and on the optimal costs with each winner removed, so the allocation problem must be solved repeatedly \citep{rothkopf2007thirteen,li2026auction}. Constructing the route pools can itself be expensive, and their size affects every one of these problems \citep{arslan2019crowdsourced,mancini2022bundle}. A gigworker has no destination that limits her routes, so with $n$ orders and at most $B$ orders per route she may have up to $\sum_{k=1}^{B}\binom nk$ bundles, a number that grows as $n^B$, and several routes per bundle. Moreover, routes serving the same orders may differ in distance and time, so which of them is cheapest depends on the driver's reported cost parameters, which are unknown when the pool is built.
+
+Removing routes is not straightforward either. A rule that reads the reports changes the allocation range and can destroy truthfulness. A rule that reasons about \emph{other} drivers must, in the worst case, solve the allocation problem itself, which is computationally hard. What remains are \emph{local} rules, which look only at the pruned driver's own routes and the public fixed-fleet prices, and decide before bidding.
+
+\subsection{Research questions}
+
+The thesis addresses one central question:
+\begin{quote}
+\emph{How far can a driver's route pool be reduced, before reports are collected and using only that driver's own data and the public fixed-fleet prices, without changing the optimal values of the allocation problem and of every driver-removal problem for any admissible report?}
+\end{quote}
+It is divided into four theoretical questions, answered in Chapter~\ref{ch:solution}:
+\begin{description}[leftmargin=1.2cm,style=nextline,itemsep=2pt]
+\item[TQ1] With one private parameter (the value of time), which routes can a local rule safely delete, and is there a smallest pool that every safe local rule must keep? (Part~I)
+\item[TQ2] How large can that pool be, and can it be computed inside route generation? (Part~I)
+\item[TQ3] Do the answers survive when each driver also has a private cost per kilometre, so that her type has two dimensions, and how is the pool computed then? (Part~II)
+\item[TQ4] Which properties of the announced report domain do the answers need, and what happens when the domain is open, unbounded or finite? (Part~III)
+\end{description}
+and four empirical questions, answered by the computational study in Chapter~\ref{ch:results}:
+\begin{description}[leftmargin=1.2cm,style=nextline,itemsep=2pt]
+\item[EQ1] How much do label dominance and the local frontier reduce the pool and the time needed after bidding on pickup-and-delivery instances with time windows?
+\item[EQ2] How does the proposed route generation compare with published procedures \citep{arslan2019crowdsourced,li2026auction}?
+\item[EQ3] How does exact VCG on the proposed pool compare with the greedy mechanism of \citet{li2026auction} in running time and allocation cost, and how does the fixed-fleet price affect the frontier?
+\item[EQ4] What is the value of combining both driver classes and of bundling, and how much more than the optimal cost does the platform pay under VCG?
+\end{description}
+
+\section{Objectives of the Study}
+\label{sec:objectives}
+
+\subsection{General and specific objectives}
+
+The general objective is to design, analyse and evaluate a truthful procurement mechanism in which gigworkers and occasional drivers bid for platform-generated routes, with a fixed-price delivery option, and to characterise exactly how far its route pool can be reduced before bidding. The specific objectives are:
+\begin{enumerate}[label=O\arabic*.,leftmargin=1.2cm,itemsep=2pt]
+\item To formulate the procurement problem as a mechanism: route costs for both driver classes, a winner-determination model and Clarke-pivot payments.
+\item To develop a route-generation algorithm with label dominance that is valid for every admissible report (Algorithm~\ref{algo:overview}).
+\item To characterise the smallest safe local pool with one private parameter, and its worst-case size (Part~I).
+\item To extend the characterisation to two private cost parameters (Part~II) and to report domains that are not closed (Part~III).
+\item To implement the pipeline and evaluate it on synthetic and real-road instances against published procedures.
+\end{enumerate}
+
+\subsection{Beneficiaries and expected outputs}
+
+\emph{Delivery platforms} obtain a procurement procedure that remains exact when the crowd is competitive, and a way to shrink the allocation problems before bidding without changing any outcome. \emph{Drivers} benefit because truthful reporting is their best strategy, so they need no strategic reasoning, and because a winner is never paid less than her reported cost. \emph{Researchers} in routing and mechanism design obtain a provably safe and minimal way to reduce route pools before bidding, which applies to set-partitioning auctions with a priced outside option. The expected outputs are a three-stage procurement pipeline (route generation with pruning, winner determination, payments), theorems with full proofs on the safety and minimality of the pruning, and a computational study.
+
+\subsection{Expected scientific contributions}
+
+\begin{enumerate}[leftmargin=*,itemsep=3pt]
+\item \emph{Contribution 1: one private parameter} (Part~I). A local frontier that preserves the optimal values of the allocation problem and of every driver-removal problem for all admissible reports; a proof that it is the smallest pool that a safe local rule can retain, together with the general case with tie routes; a worst-case construction showing that it can contain a number of routes growing as $n^B$; and its computation inside route generation (Theorems~\ref{t:frontier}, \ref{t:app-ties} and~\ref{t:app-pol}, Proposition~\ref{p:inloop}).
+\item \emph{Contribution 2: two private parameters} (Part~II). With private costs per kilometre and per hour, route generation is unchanged; the frontier test becomes a linear programme in three variables; safety, indispensability and minimality continue to hold; the two-dimensional frontier contains the frontier of Part~I; and only supported pairs of a bundle can belong to it (Theorem~\ref{t:p2-frontier}, Propositions~\ref{p:p2-lp}--\ref{p:p2-hull}).
+\item \emph{Additional results: report domains} (Part~III). The frontier theory holds on every convex domain with nonempty interior, closed or not and bounded or not; unbounded domains give a finite pool; on finite or degenerate domains, a tie-aware frontier remains safe (Theorems~\ref{t:p3-convex} and~\ref{t:p3-lex}).
+\item \emph{A computational study} on pickup-and-delivery instances with time windows and on Atlanta road data, comparing the proposed approach with published procedures and with the greedy mechanism of \citet{li2026auction}.
+\end{enumerate}
+Two things are \emph{not} claimed. The incentive property itself is classical: the mechanism is exact VCG on a range fixed before bidding. Nor is the distinction between gigworkers and occasional drivers new; it follows \citet{luy2024hybrid}.
+
+\subsection{Design requirements}
+
+The mechanism and its implementation must satisfy the requirements in Table~\ref{tab:requirements}. Requirements R1--R7 are correctness requirements that the design must meet exactly; R8 and R9 are practical requirements.
+
+\begin{table}[htbp]
+\centering
+\caption{Design requirements of the procurement system}
+\label{tab:requirements}
+\small
+\begin{tabular}{P{0.8cm}P{3.6cm}P{9.6cm}}
+\toprule
+No. & Requirement & Description\\
+\midrule
+R1 & Truthfulness (DSIC) & Reporting the true cost parameters is a dominant strategy for every driver of both classes.\\
+R2 & Individual rationality & A winner is paid at least her reported cost; a driver who receives no route is paid nothing.\\
+R3 & Service coverage & Every order is served exactly once, by one selected route or by the fixed-price option.\\
+R4 & Exactness & Every winner-determination and driver-removal problem is solved to proven optimality.\\
+R5 & Report independence & No step before report collection reads a report; the pool is fixed before bidding.\\
+R6 & Deterministic tie-breaking & Ties among optimal solutions are broken by a rule that does not depend on reports.\\
+R7 & Safe pruning & Pruning preserves the optimal values of the allocation and driver-removal problems; payments also agree under compatible tie-breaking.\\
+R8 & Computational assessment & Measure pool sizes and running times on the specified instances, reporting the hardware.\\
+R9 & Reproducibility & Parameters are taken from published sources and fixed before the main runs; results of different pools and methods are cross-checked.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Scope and Limitation}
+\label{sec:scope}
+
+\subsection{Scope}
+
+\paragraph{Problem setting.} The study considers a single, static and deterministic dispatch session: all orders and drivers are known when the session opens, travel times are deterministic, and the mechanism is run once. Every order must be served, by a driver or by the fixed-price option; each driver receives at most one route; and routes carry at most $B$ orders. Routes are pickup-and-delivery routes with time windows, service times and capacity.
+
+\paragraph{Instances and data.} The computational study (Chapter~\ref{ch:results}) uses two sets of instances. The synthetic instances have $m$ drivers and $n$ orders with $(m,n)\in\{(20,40),(40,40),(40,80),(80,80),(80,160)\}$, half gigworkers and half occasional drivers, on an $8\times8$ km area, with a speed of 19.2 km/h and 4 minutes of service per stop \citep{reyes2018meal}, a distance cost of $\kappa=0.45$ USD/km from the IRS 2026 mileage rate, time-cost rates $\theta_i\sim U[18,25]$ USD/h with $\Theta=[18,25]$ \citep{li2026auction}, a 23-minute detour limit \citep{le2019crowd}, and a fixed-fleet price based on DoorDash Drive pricing. The Atlanta instances follow the setting of \citet{li2026auction} on the public data of \citet{behrend2018data}, with occasional drivers only. Each setting has 30 inputs.
+
+\paragraph{Tools.} The experiments use Python~3.7 and CPLEX~12.10 with one thread per mixed-integer programme on a workstation with two Intel Xeon Silver 4516Y+ processors and 256 GB of memory.
+
+\subsection{Main assumptions}
+
+\begin{enumerate}[label=(\roman*),leftmargin=1cm,itemsep=2pt]
+\item Static, deterministic, single-session procurement.
+\item Every order is served exactly once, by a route or by the fixed-price option.
+\item The fixed-price option has no capacity limit and charges a public price $q_o$ per order.
+\item Each driver receives at most one route.
+\item The allocation range (bundle cap, route generation and pruning) is fixed before reports are collected.
+\item A driver's cost is affine in her private parameters: $K_r+\theta_iW_r$ with one parameter (Part~I) and $\alpha_iL_r+\beta_iW_r$ with two (Part~II).
+\item Occasional drivers' destinations and detour allowances are public or committed before the session.
+\item Travel distances and times satisfy the triangle inequality; a driver who arrives early waits.
+\end{enumerate}
+
+\subsection{Limitations}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \emph{Data.} The synthetic instances are generated, and the Atlanta instances contain occasional drivers only and no time windows.
+\item \emph{Information.} Only cost parameters are private; routes' feasibility data are public.
+\item \emph{Report domain.} The pruning guarantees cover reports in the announced domain; Part~III studies which domains are allowed.
+\item \emph{Experiments.} The computational study covers the single-parameter model; the two-parameter frontier of Part~II is analysed theoretically and illustrated by an example.
+\item \emph{Out of scope.} Online arrivals, stochastic travel times, budget balance, collusion, false-name bids and fairness.
+\end{itemize}
+
+\section{Structure of the Thesis}
+
+Chapter~\ref{ch:related} introduces the theoretical foundations and reviews the literature. Chapter~\ref{ch:method} compares the candidate methods, selects the approach and presents the proposed system, including its flowchart and the overall algorithm. Chapter~\ref{ch:solution} formulates the model and develops the theory in three parts: one private parameter (Part~I), two private parameters (Part~II) and report domains that are not closed (Part~III); it also solves a small example by hand and describes the implementation. Chapter~\ref{ch:results} reports the computational study, and Chapter~\ref{ch:conclusions} concludes. Appendix~\ref{app:supp} contains additional computational results.

@@ -1,0 +1,306 @@
+\chapter{SOLUTION DEVELOPMENT}
+\label{ch:solution}
+
+\input{chapters/ch4_model_from_manuscript}
+
+\section{Proposed route construction}
+\label{sec:algorithm}
+The platform constructs the route pools before it observes drivers'
+reports. Figure~\ref{fig:pipeline} summarizes the procedure. The
+mathematical statements in this chapter use exact arithmetic and assume
+that $0\le\lth<\uth$, reports lie in $\Theta$, and the
+winner-determination and removal problems are solved exactly.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=4mm and 5mm,
+ box/.style={draw,rounded corners,align=center,minimum height=1.25cm,
+ text width=3.2cm,font=\small},
+ arr/.style={-{Stealth[length=2mm]},thick}]
+\node[box] (a) {Public orders, drivers and report interval};
+\node[box,right=of a] (b) {Feasible labels and same-bundle Pareto pairs};
+\node[box,right=of b] (c) {Local frontier $\Kstar$};
+\node[box,below=of b] (d) {Exact allocation and removal problems};
+\node[box,right=of d] (e) {Clarke-pivot payments};
+\draw[arr] (a)--(b);
+\draw[arr] (b)--(c);
+\draw[arr] (c.south) |- (d.east);
+\draw[arr] (d)--(e);
+\end{tikzpicture}
+\caption{Public-data route construction followed by allocation and payment.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Forward labels and feasibility}
+For one driver, let a partial route have label
+$\ell=(v,IV,C,t,K,W)$: current stop $v$, onboard orders $IV$,
+delivered orders $C$, service-completion time $t$, accumulated distance
+cost $K$ and elapsed working time $W=(t-t_0)/60$. A predecessor pointer
+can be used to reconstruct its stop sequence. Its event count is
+$m=|IV|+2|C|$. A pickup adds an order to $IV$; a delivery moves it from
+$IV$ to $C$. For the next stop $v'$, the extension uses
+\[
+a'=\max\{e_{v'},t+\tau(v,v')\},\quad
+t'=a'+s_{v'},\quad
+K'=K+\kappa d(v,v'),\quad W'=(t'-t_0)/60.
+\]
+Only pickups of new orders, deliveries of onboard orders and routes
+respecting the bundle cap are considered. A completed route has
+$IV=\varnothing$. For an OD, completion additionally includes the
+destination leg and checks the destination deadline; the final OD
+coefficients subtract the baseline trip as in
+\eqref{eq:psp_pair}. At $m=2k$, all generated completed routes serving
+$k$ orders are ready for same-bundle Pareto filtering.
+
+A label is dead if some onboard order cannot meet its delivery deadline
+even by direct travel. For an OD it is also dead when the direct
+destination arrival, or the earliest possible arrival after directly
+delivering an onboard order and then traveling to the destination, exceeds
+the OD destination deadline. Triangle inequalities and nonnegative
+waiting and service times make these lower-bound tests safe. Passing a
+test does not guarantee that a feasible completion exists.
+
+\subsection{Same-state dominance}
+Two labels are compared only if their keys $(v,IV,C)$ coincide. Label
+$\ell'$ dominates $\ell$ if it is no later and has no larger $K$ or $W$,
+with at least one strict inequality. This rule is applied before extending
+the dominated label.
+
+\begin{proposition}[Safety of same-state dominance]
+\label{prop:dominance}
+Every feasible completion of a dominated label has a feasible completion
+of its dominating label with the same final bundle and no larger
+coefficients $(K,W)$.
+\end{proposition}
+\begin{proof}
+The labels have the same current stop and the same onboard and delivered
+sets. The same remaining sequence therefore respects pickup precedence
+and produces the same final bundle. Since the dominating label is ready
+no later, the earliest-service recursion in \eqref{eq:psp_clock} shows
+inductively that every subsequent service and terminal arrival occurs no
+later. Waiting handles early arrival. Hence all upper time limits remain
+feasible. The remaining travel distance is identical, and the initial
+distance and elapsed time are no greater. Thus neither final coefficient
+increases; for an OD the same baseline distance and time are subtracted
+from both routes.
+\end{proof}
+
+Together with the feasibility tests and finite same-bundle Pareto
+filtering, this argument preserves at least one no-worse representative
+for every feasible route. Consequently, for nonnegative reports, the
+full feasible pool $F$ and its Pareto pool $R$ give the same optimal
+winner-determination and driver-removal values: replace each selected
+route by a no-worse representative with the same bundle. The reverse
+inequality follows from $R_i\subseteq F_i$.
+
+\section{Local frontier pruning}
+\label{sec:frontier}
+Same-bundle dominance does not use the fixed fleet. For any $r\in R_i$,
+let
+\[
+D(r)=\{r'\in R_i\cup\{\mathbf 0_i\}:r'\ne r,\ S_{r'}\subseteq S_r\}.
+\]
+The local substitute envelope, margin and retained frontier are
+\begin{align}
+E_r(b)&=\min_{r'\in D(r)}
+       \{c_{r'}(b)+q(S_r\setminus S_{r'})\},\\
+\mu_r(b)&=E_r(b)-c_r(b),\\
+\Kstar_i&=\{r\in R_i:\mu_r(b)>0\text{ for some }b\in\Theta\}.
+\label{eq:frontier}
+\end{align}
+The idle option ensures that the envelope is defined. A route is kept
+when it is strictly cheaper than every local substitute for at least one
+admissible report. The envelope is the minimum of finitely many affine
+functions and is continuous, concave and piecewise linear. Its maximum
+margin can be found by checking the interval endpoints and its
+breakpoints.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.9cm,y=0.40cm,>=Stealth]
+\fill[gray!10] (2,0) rectangle (8,15);
+\draw[->] (0,0)--(9.4,0) node[right] {$b$};
+\draw[->] (0,0)--(0,16) node[above] {cost};
+\draw[blue!40,thin] (0,2)--(8.7,15.05);
+\draw[blue!40,thin] (0,8)--(9,12.5);
+\draw[blue!40,thin] (0,12)--(9,12);
+\draw[blue!75!black,very thick] (0,2)--(6,11)--(8,12)--(9,12);
+\draw[red!75!black,thick,dashed] (0,4)--(9,12.1);
+\draw[densely dotted] (2,0)--(2,5);
+\draw[densely dotted] (8,0)--(8,12);
+\node[below] at (2,0) {$\lth$};
+\node[below] at (6,0) {$6$};
+\node[below] at (8,0) {$\uth$};
+\fill[blue!75!black] (6,11) circle (1.8pt);
+\draw[<->,green!40!black,thick] (6,9.4)--(6,11);
+\node[green!40!black,right] at (6,10.2) {$\mu_r(6)$};
+\node[anchor=west,blue!75!black,font=\small] at (0.2,15.4)
+{solid: envelope $E_r$};
+\node[anchor=west,red!75!black,font=\small] at (0.2,14.1)
+{dashed: route cost $c_r$};
+\end{tikzpicture}
+\caption[Illustration of the local substitute envelope]{Illustrative local substitute envelope for $\Theta=[2,8]$:
+$E_r(b)=\min\{2+1.5b,\,8+0.5b,\,12\}$ and
+$c_r(b)=4+0.9b$. The positive margin at $b=6$ retains this route.
+These numbers illustrate the rule and are not experimental data.}
+\label{fig:frontier_example}
+\end{figure}
+
+\begin{theorem}[Preservation by the local frontier]
+\label{thm:frontier}
+Assume that each pool has one representative per distinct coefficient
+pair within a bundle. For every admissible report profile, the frontier
+preserves the optimal winner-determination value and every
+driver-removal value.
+\end{theorem}
+\begin{proof}
+The substitute lemma proved in Appendix~\ref{app:proofs} states that, at
+the report under consideration, a deleted route can be replaced by a
+frontier route or the idle option serving a subset of its orders, with
+the remaining orders sent to FD, at no greater cost. Apply this
+replacement to each deleted route in a full-pool optimum. Bundles only
+shrink, so no conflict is introduced. The resulting frontier allocation
+costs no more than the full-pool optimum. The opposite inequality follows
+because the frontier is a subset of the full pool. Applying the same
+argument after removing any driver proves equality of removal values.
+\end{proof}
+
+The corresponding necessity result has a narrower scope. If a local
+rule sees only the driver's public local view, and the same-bundle
+pairs are distinct, pools satisfy the stated downward-closure property, and adding
+orders is never free in the sense that strict superset routes cannot
+share a coefficient pair, the frontier is the unique smallest pool that
+such a rule can safely retain across the abstract compatible route-pool
+class. The proof constructs helper drivers in that abstract class; these
+helper routes need not be physically realizable. Thus the converse must
+not be presented as a minimality theorem for every fixed physical market.
+The constructive argument is given in Appendix~\ref{app:minimality}.
+
+\subsection{A limit of local information}
+The frontier need not be small merely because other drivers make a
+particular driver's routes unnecessary. Under the conditions of the
+locality converse, a safe local rule must retain a route that could be
+needed in another compatible market, even if that route is never used in
+the market currently being solved.
+
+\begin{theorem}[Price of locality]
+\label{thm:locality}
+For a fixed bundle cap $B\ge1$ and each $n\ge B$, there is a Euclidean
+instance with one GW and $n$ ODs such that every bundle of at most $B$
+orders has one GW route in the local frontier, while no optimal
+allocation assigns a route to the GW at any admissible report profile.
+The number of GW frontier routes is therefore
+$\sum_{k=1}^{B}\binom nk=\Theta(n^B)$ for fixed $B$.
+\end{theorem}
+\begin{proof}
+All orders have a common pickup point $P$, a common delivery point $D$,
+nonbinding time windows and service time $s>0$ per stop. The GW starts
+at $A$; denote $a=d(A,P)$, $\ell=d(P,D)>0$ and
+$T_0=\tau(A,P)+\tau(P,D)$. Each OD travels from $P$ to $D$ and has a
+detour allowance of $2s$. Let all fixed-fleet prices be $q_0$ and choose
+parameters satisfying
+\[
+q_0>\frac{2s\uth}{60},\qquad
+\kappa(a+\ell)+\frac{\lth(T_0+2s)}{60}<q_0,\qquad
+\kappa(a+\ell)>\frac{2sB(\uth-\lth)}{60}.
+\]
+These inequalities are simultaneously feasible, for example with
+$B=3$, $s=2$ minutes, $\Theta=[18,25]$, $\kappa=0.5$, $a=2$ km,
+$\ell=6$ km, speed $20$ km/h and $q_0=20$.
+
+For any bundle $S$ of size $k$, a route that performs all pickups
+before all deliveries has coefficients
+$K=\kappa(a+\ell)$ and $W=(T_0+2sk)/60$; additional trips between $P$
+and $D$ are no better. At report $\lth$, the first inequality makes this
+route strictly cheaper than every nonempty proper-subset route completed
+with FD. The first two inequalities also make it strictly cheaper than
+the all-FD option. Thus it lies in the GW frontier.
+
+Each OD can serve one order with zero extra distance and extra time
+$2s$, but cannot serve two within the detour allowance. If the GW serves
+$k$ orders in any allocation, at least $k$ ODs are idle because the other
+$n-k$ orders can occupy at most $n-k$ ODs. Reassign the GW's orders to
+those idle ODs. The change in reported cost is at most
+\[
+-\kappa(a+\ell)-\frac{\lth(T_0+2sk)}{60}
+ +\frac{k\uth\,2s}{60}
+\le -\kappa(a+\ell)+\frac{B(\uth-\lth)2s}{60}<0.
+\]
+Hence an allocation using the GW cannot be optimal.
+\end{proof}
+
+\subsection{Incentives and ties}
+Because $\Kstar$ is built from public data and the announced interval, it
+is fixed before bidding. Exact VCG on this range is truthful and
+individually rational for types in $\Theta$. This statement does not
+require the reduced range to equal the full range.
+
+Theorem~\ref{thm:frontier} additionally equates full-pool and frontier
+objective and removal values. It does not alone force two solvers to
+choose the same tied allocation. Payments coincide when a common
+report-independent tie rule selects the same frontier allocation in both
+problems; one sufficient rule first prefers allocations with no routes
+outside $\Kstar$ and then uses the same secondary rule. A unique
+full-pool optimum is another sufficient condition.
+
+\section{Integrated computation}
+\label{sec:integrated}
+Bundles are examined in nondecreasing size. For a route $r$ of bundle
+$S$, the in-loop test uses the idle option, already retained routes of
+proper subsets of $S$, and all same-bundle Pareto alternatives other
+than $r$. All same-bundle alternatives remain available until every
+route of that bundle has been tested. The following proposition justifies
+discarding previously rejected proper-subset routes from later tests.
+
+\begin{algorithm}[H]
+\caption{Report-independent route generation with in-loop frontier pruning}
+\label{alg:integrated}
+\begin{algorithmic}[1]
+\Require Public orders, driver data, $B$, FD prices $q$ and $\Theta$
+\Ensure Frontier pools $(\Kstar_i)_{i\in N}$
+\For{each driver $i\in N$}
+  \State Initialize $\ell_0$, $\mathcal L_0=\{\ell_0\}$ and $\Kstar_i=\varnothing$
+  \For{$m=0,1,\ldots,2B$ while $\mathcal L_m\ne\varnothing$}
+    \State Remove labels dominated within the same key $(v,IV,C)$
+    \State Collect feasible completed routes represented by the labels
+    \If{$m>0$ and $m$ is even}
+      \For{each completed bundle $S$ with $|S|=m/2$}
+        \State Form $R_i(S)$ using one route per nondominated pair
+        \For{each $r\in R_i(S)$}
+          \State Form substitutes from idle, retained subsets and $R_i(S)\setminus\{r\}$
+          \State Test the margin at endpoints and envelope breakpoints
+          \If{the maximum margin is strictly positive}
+            \State Add $r$ to $\Kstar_i$
+          \EndIf
+        \EndFor
+      \EndFor
+    \EndIf
+    \State Extend surviving labels; remove infeasible and dead labels
+  \EndFor
+\EndFor
+\State \Return $(\Kstar_i)_{i\in N}$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{proposition}[Frontier construction in the loop]
+\label{prop:inloop}
+The restricted test accepts exactly the routes in $\Kstar_i$.
+\end{proposition}
+\begin{proof}
+Proceed by induction on bundle size. The restricted substitutes are
+also full substitutes, so their envelope is no lower; every route in the
+full frontier is accepted. Conversely, suppose $r$ is not in the full
+frontier. At any report, the substitute lemma gives an idle or retained
+substitute costing no more than $r$ after FD completion. If it serves a
+proper subset, it was retained earlier by the induction hypothesis; if
+it serves the same bundle, it is among the same-bundle alternatives.
+Thus the restricted margin is nonpositive at every report, and $r$ is
+rejected.
+\end{proof}
+
+Rejecting a completed route does not by itself justify deleting its
+partial-route label: labels must continue to be extended using the
+feasibility and same-state dominance rules. No additional price-based
+label-pruning rule is assumed. Numerical implementations use finite
+precision; a positive threshold for a strict inequality is not
+automatically covered by the exact-arithmetic proof.
