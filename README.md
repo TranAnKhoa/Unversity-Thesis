@@ -1,53 +1,78 @@
-﻿# Truthful Reverse Auctions for Last-Mile Delivery
+﻿# 🚚 Truthful Reverse Auctions for Last-Mile Delivery
 
-**Crowdshipping with gigworkers, occasional drivers, and fixed-fleet backup**
+![Status: Undergraduate thesis](https://img.shields.io/badge/Status-Undergraduate%20Thesis-2563eb)
+![Domain: Crowdshipping](https://img.shields.io/badge/Domain-Crowdshipping-d97706)
+![Method: Exact optimization](https://img.shields.io/badge/Method-Exact%20Optimization-15803d)
 
-Undergraduate thesis by **Tran An Khoa**, School of Industrial Engineering and Management, International University (VNU-HCM). Advised by **Dr. Pham Nhat Tan**.
+**Allocating deliveries among gigworkers, occasional drivers, and a fixed fleet.**
 
-[Read the thesis PDF](thesis/latex/main.pdf) · [Explore the demo](crowdship-demo/) · [Browse experiment results](results/tables.md)
+An undergraduate thesis by **Tran An Khoa** at the School of Industrial Engineering and Management, International University (VNU-HCM), advised by **Dr. Pham Nhat Tan**.
 
-## Relay delivery center
+[📄 Read the thesis](thesis/latex/main.pdf) · [📊 View experiment results](results/tables.md) · [🗺️ Explore the Relay demo](crowdship-demo/)
 
-[![Animated demo of Relay scanning pickup points and delivering orders across Riverside](crowdship-demo/preview.gif)](crowdship-demo/parcel-relay-demo.mp4)
+---
 
-[**Watch the Full HD MP4**](crowdship-demo/parcel-relay-demo.mp4) · [**Download the standalone HTML**](crowdship-demo/index.html) · [Demo controls and scenarios](crowdship-demo/README.md)
+## 📌 Overview
 
-| Time | What to watch |
-| --- | --- |
-| **0–10 s** | A radar sweep highlights candidate pickups for each of nine couriers. Pre-bid screening keeps **35 of 38** listed routes. |
-| **10–20 s** | Seven awarded couriers and two fixed-fleet jobs run at double replay speed. The shipment tracker finishes at **14 of 14 delivered**. |
+A crowdshipping platform can offer pickup-and-delivery jobs to **gigworkers** and **occasional drivers** who are already making a trip. A **fixed-price fleet** covers orders the platform does not assign to those drivers.
 
-Riverside is a synthetic scenario with schematic streets, scan ranges, and timing. To run the interactive demo, download `index.html` using GitHub’s **Download raw file** control and open it in a browser. Select **Thesis example** to replay the numerical case from Chapter 4, §4.4, or open **Auction** to inspect screening, compare payments, and replay without a courier.
+The platform procures delivery through a reverse auction. Drivers report their costs, the platform selects an allocation, and the Vickrey–Clarke–Groves (VCG) mechanism determines payments. Each payment requires an additional exact optimization with the winning driver removed. Large route pools can make these repeated solves expensive.
 
-## Research question
+> **Research question**
+>
+> How many routes can the platform remove before bids arrive while preserving the optimal cost of both the allocation problem and every driver-removal problem?
 
-How much can a platform reduce each driver’s route pool **before bidding**, using the driver’s public route data and fixed-fleet backup prices, while preserving the optimal allocation cost and every driver-removal cost?
+## 🧠 Methodology
 
-The thesis studies a **local frontier** that retains routes capable of strictly improving on the alternatives for some admissible report. The allocation and driver-removal problems use the screened, report-independent route pool to compute Clarke-pivot payments. The numerical example in the thesis clears at **$31.00** in reported cost and **$75.80** in platform outlay.
+### 🧩 Local frontier screening
 
-| Research component | Entry point |
+1. **Generate feasible routes.** Build pickup-and-delivery bundles from public route information and keep the relevant distance–time alternatives.
+2. **Screen before bidding.** Keep a route if some admissible cost report makes it strictly cheaper than the alternatives for the same driver, with the fixed fleet covering any remaining orders.
+3. **Clear the auction and calculate payments.** Solve the allocation on the screened pool. Re-solve without each winner to compute their Clarke-pivot payment.
+
+The thesis studies two settings. **Part I** treats the value of time as the driver’s only private cost parameter. **Part II** also treats the cost per kilometre as private and formulates screening as a linear program. The repository includes additional experiments on extended report domains and finite menus.
+
+| Research component | Code |
 | --- | --- |
 | Single private time-cost parameter | [Part I runner](main_partI.py) |
 | Private distance and time costs | [Part II runner](main_partII.py) · [Frontier implementation](src/frontier2d.py) |
-| Extended report domains and finite menus | [Part III runner](main_partIII.py) · [Domain implementation](src/part3.py) |
+| Extended domains and finite menus | [Part III runner](main_partIII.py) · [Domain implementation](src/part3.py) |
 
-## Repository guide
+## 📊 Experimental findings
+
+- **Smaller route pools.** Screening reduced the time needed after bidding on the synthetic instances. Where the full pool could also be solved, the screened pool preserved the optimal costs and payments.
+- **Exact benchmark comparison.** On instances built from Atlanta road data, the exact approach ran **10–34× faster in median runtime** than the thesis implementation of the published greedy benchmark. The greedy allocations cost **3.3–13.1% more on average**.
+
+See the [experiment tables](results/tables.md), [audit notes](results/AUDIT.md), and [certificate archive](results/certificates_K2.parquet).
+
+## 📺 Simulation demo
+
+<a href="crowdship-demo/parcel-relay-demo.mp4"><img src="crowdship-demo/preview.gif" width="540" alt="Relay scanning candidate pickups and replaying deliveries"></a>
+
+**Relay** is a 20-second illustration. It scans candidate pickups for nine couriers, screens the route pool, then follows **14 orders** through pickup and delivery. Riverside uses synthetic data and a schematic map.
+
+[▶ Watch the Full HD MP4](crowdship-demo/parcel-relay-demo.mp4) · [🌐 Open the standalone HTML file](crowdship-demo/index.html) · [🎛️ Demo guide](crowdship-demo/README.md)
+
+Download the HTML file and open it locally to run the demo offline. Select **Thesis example** to replay the worked case from Chapter 4, §4.4.
+
+## 📚 Thesis & repository
 
 | Location | Contents |
 | --- | --- |
-| [thesis/latex](thesis/latex/) | Current LaTeX project, figures and compiled thesis |
-| [thesis](thesis/) | Supporting thesis materials and archived drafts |
-| [src](src/) | Screening, experiment orchestration, post-bid solves and verification |
-| [results](results/) | Experiment tables, CSV outputs, [audit notes](results/AUDIT.md) and [certificates](results/certificates_K2.parquet) |
-| [crowdship-demo](crowdship-demo/) | Offline HTML simulator, video and preview assets |
+| [Thesis PDF](thesis/latex/main.pdf) · [LaTeX project](thesis/latex/) | Manuscript, proofs, numerical examples, and figures |
+| [Proposal slides](thesis/Thesis%20Proposal.pptx) | Thesis proposal presentation |
+| [Source code](src/) | Route screening, experiment orchestration, and post-bid solves |
+| [Results](results/) | Experiment tables, CSV outputs, logs, and audit materials |
+| [Relay demo](crowdship-demo/) | Offline simulator and media |
 
-### Reproduce the experiments
+## 🛠 Tech stack & reproduction
 
-The HTML demo runs offline. The Python experiments use the HICA code and archived input and route pools. Set `Q1_REPO` to your local [HICA checkout](https://github.com/TranAnKhoa/HICA) and pass an absolute fixture or output path where the runner expects one. The post-bid CPLEX experiments use Python 3.7 and CPLEX 12.10. See the [audit notes](results/AUDIT.md) for the experiment checks and dependencies.
+- **Python** for screening, experiment orchestration, and verification.
+- **HiGHS and CPLEX** for linear programming and exact post-bid solves. The archived CPLEX runner uses Python 3.7 and CPLEX 12.10.
+- **LaTeX** for the thesis and **HTML, CSS, and JavaScript** for the simulator.
 
-Install Git LFS before cloning to retrieve the full Parquet certificate archive.
+Some experiments require the [HICA code](https://github.com/TranAnKhoa/HICA) and archived inputs and route pools. Set `Q1_REPO` to the local HICA checkout. Use Git LFS when cloning to retrieve the full Parquet certificate archive. See the [audit notes](results/AUDIT.md) for reproduction details.
 
-```bash
-git lfs install
-git clone https://github.com/TranAnKhoa/Unversity-Thesis.git
-```
+## 🤝 Acknowledgments
+
+Thanks to **Dr. Pham Nhat Tan** for thesis supervision and to the **School of Industrial Engineering and Management at International University (VNU-HCM)** for supporting the research.
